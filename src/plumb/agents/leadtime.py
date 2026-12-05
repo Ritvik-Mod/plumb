@@ -20,7 +20,7 @@ from rapidfuzz import fuzz, process
 
 from ..confidence import decide_handoff
 from ..schemas import LeadTime, LeadTimeForecast, RefRange
-from ..units import lead_time_basis, parse_weeks
+from ..units import lead_time_basis, parse_weeks_all
 
 REFS_FILE = Path(__file__).parents[1] / "data" / "lead_time_refs.yaml"
 Z10, Z25 = 1.2816, 0.6745
@@ -33,7 +33,7 @@ _ALIASES: list[tuple[str, tuple[str, ...]]] = [
     ("unit_substation_transformer", ("unit substation", "substation transformer", "unit sub", "kva transformer", "transformer")),
     ("lv_switchgear", ("low voltage switchgear", "low-voltage switchgear", "lv switchgear", "480 v switchgear", "swgr", "switchgear")),
     ("switchboard", ("switchboard", "swbd")),
-    ("generator", ("generator", "genset", "gen set", "diesel")),
+    ("generator", ("generator", "genset", "gen set", "dg set", "diesel")),
     ("ups", ("ups", "uninterruptible")),
     ("chiller", ("chiller",)),
     ("busway", ("busway", "bus duct", "busduct", "bus way")),
@@ -90,17 +90,31 @@ def _as_lead_time(quoted) -> LeadTime | None:
     if quoted is None or isinstance(quoted, LeadTime):
         return quoted
     text = str(quoted).strip()
-    rng = parse_weeks(text) or (parse_weeks(text + " weeks") if re.match(r"^\s*\d", text) else None)
-    if not rng:
+    found = parse_weeks_all(text) or (parse_weeks_all(text + " weeks") if re.match(r"^\s*[\d.]+(\s*-\s*[\d.]+)?\s*$", text) else [])
+    if not found:
         return None
-    return LeadTime(low_weeks=rng[0], high_weeks=rng[1], basis=lead_time_basis(text), text=text)
+    return LeadTime(low_weeks=min(lo for lo, _ in found), high_weeks=max(hi for _, hi in found), basis=lead_time_basis(text),
+                    text=text, options=len(found))
 
 
-def lognormal_params(f: LeadTimeForecast) -> tuple[float, float]:
-    """mu and sigma (natural log of weeks) that reproduce the forecast's P50 and P90."""
+def lognormal_params(f: LeadTimeForecast) -> tuple[float, float, float]:
+    """mu, and the log-spread below and above it, that reproduce the forecast's P10, P50 and P90.
+
+    The two sides differ when published ranges stretch the slow tail: market delays make a late
+    delivery more likely, not an early one."""
     mu = math.log(f.p50_weeks)
-    sigma = max((math.log(f.p90_weeks) - mu) / Z10, 0.02)
-    return mu, sigma
+    lo = max((mu - math.log(f.p10_weeks)) / Z10, 0.02)
+    hi = max((math.log(f.p90_weeks) - mu) / Z10, 0.02)
+    return mu, lo, hi
+
+
+def sample_weeks(rng, f: LeadTimeForecast, n: int):
+    """n draws of the manufacturing lead time in weeks (a lognormal with a separate spread on each side of the median)."""
+    import numpy as np
+
+    mu, lo, hi = lognormal_params(f)
+    z = rng.standard_normal(n)
+    return np.exp(mu + z * np.where(z < 0, lo, hi))
 
 
 def forecast_lead_time(item: str, category: str | None = None, quoted=None) -> LeadTimeForecast:
@@ -118,22 +132,29 @@ def forecast_lead_time(item: str, category: str | None = None, quoted=None) -> L
         pubs = ", ".join(sorted({r.publisher for r in usable if r.publisher}))
         basis.append(f"Published ranges for {cat.replace('_', ' ')}: {ref_lo:g}-{ref_hi:g} weeks (median of {len(usable)} source(s): {pubs}).")
 
+    several = bool(q and q.options > 1)
+    sigma_hi = None  # set when published ranges stretch the slow tail beyond the quote's
     if q:
+        z = Z10 if several else Z25  # a spread of competing quotes is wider than one vendor's promise
         mu = (math.log(q.low_weeks) + math.log(q.high_weeks)) / 2
-        sigma = (math.log(q.high_weeks) - math.log(q.low_weeks)) / (2 * Z25) if q.high_weeks > q.low_weeks else 0.10
+        sigma = (math.log(q.high_weeks) - math.log(q.low_weeks)) / (2 * z) if q.high_weeks > q.low_weeks else 0.10
         sigma = max(sigma, 0.06)
-        basis.append(f"Vendor quote '{q.text}' is treated as the middle half (P25-P75) of likely outcomes.")
+        if several:
+            basis.append(f"'{q.text}' names {q.options} different lead times: until one is chosen, the whole span "
+                         f"({q.low_weeks:g}-{q.high_weeks:g} weeks) is treated as P10-P90.")
+        else:
+            basis.append(f"Vendor quote '{q.text}' is treated as the middle half (P25-P75) of likely outcomes.")
         method = "vendor quote"
         if ref_hi is not None:
             p90_q = math.exp(mu + Z10 * sigma)
             if ref_hi > p90_q:
                 p90 = (p90_q + ref_hi) / 2  # the market's long tail pulls the quote's tail out halfway
-                sigma = max(sigma, (math.log(p90) - mu) / Z10)
+                sigma_hi = max(sigma, (math.log(p90) - mu) / Z10)
                 basis.append(f"Published ranges run longer than the quote, so the P90 is moved halfway toward {ref_hi:g} weeks.")
             if q.high_weeks < ref_lo:
                 basis.append(f"The quote is shorter than every published range (from {ref_lo:g} weeks): get the ship date in writing.")
             method = "vendor quote, tail widened by published ranges"
-        conf = 0.8 if ref_hi is not None else 0.65
+        conf = (0.8 if ref_hi is not None else 0.65) - (0.15 if several else 0.0)
     elif ref_lo is not None:
         mu = (math.log(ref_lo) + math.log(ref_hi)) / 2
         sigma = max((math.log(ref_hi) - math.log(ref_lo)) / (2 * Z10), 0.06)
@@ -151,9 +172,12 @@ def forecast_lead_time(item: str, category: str | None = None, quoted=None) -> L
     if refs and not any(r.verified for r in refs):
         conf -= 0.1
         basis.append("The published sources' quotes have not been re-checked against the live pages.")
-    p10, p50, p90 = (round(math.exp(mu + z * sigma), 1) for z in (-Z10, 0.0, Z10))
+    sigma_hi = sigma_hi or sigma
+    p10, p50, p90 = round(math.exp(mu - Z10 * sigma), 1), round(math.exp(mu), 1), round(math.exp(mu + Z10 * sigma_hi), 1)
     return LeadTimeForecast(
         item=item, category=cat or (category or "unknown"), quoted=q, p10_weeks=p10, p50_weeks=p50, p90_weeks=p90,
         method=method, basis=basis, references=refs, confidence=round(conf, 3),
-        handoff=decide_handoff(conf, reason="Thin evidence for this forecast.", question=f"Ask the vendor to confirm the lead time for {item} in writing."),
+        handoff=decide_handoff(conf, reason="Several lead times are quoted and none is chosen yet." if several else "Thin evidence for this forecast.",
+                               question=f"Which of the quoted lead times applies to {item}?" if several
+                               else f"Ask the vendor to confirm the lead time for {item} in writing."),
     )

@@ -350,9 +350,11 @@ def score_review(review: dict, package: str) -> tuple[dict, list[tuple[float, bo
         out["leveling"], p = score_leveling(review["leveling"], t["bids"])
         pairs += p
         m = map_bidders(review["leveling"]["bids"], t["bids"]["bidders"])
-        choice = review["recommendation"]["choice"]
-        ours, expected = m.get(choice, choice), t["bids"]["recommended_award"]["bidder"]
-        out["recommendation"] = {"ours": ours, "expected": expected, "correct": ours == expected}
+        rec = review["recommendation"]
+        ours = m.get(rec["choice"], rec["choice"])
+        expected = (t["bids"].get("recommended_award") or {}).get("bidder")  # a key may leave the award open
+        out["recommendation"] = {"ours": ours, "expected": expected, "correct": (ours == expected) if expected else None,
+                                 "sent_to_a_person": rec["handoff"]["needs_human"]}
     if t["compliance"]:
         out["compliance"], p = score_compliance(review.get("compliance", {}), t["compliance"])
         pairs += p
@@ -432,7 +434,12 @@ def to_markdown(summary: dict) -> str:
                 cells.append("n/a")
         lines.append(f"| {label} | " + " | ".join(cells) + " |")
 
-    row("Recommended award matches the key", lambda p: "yes" if p["recommendation"]["correct"] else f"no ({p['recommendation']['ours']})")
+    def _award(p):
+        r = p["recommendation"]
+        verdict = "no award in the key" if r["correct"] is None else "yes" if r["correct"] else "no"
+        return f"{verdict} (ours: {r['ours'] or 'none'}{', sent to a person' if r.get('sent_to_a_person') else ''})"
+
+    row("Recommended award matches the key", _award)
     row("Stated totals read exactly", lambda p: _frac(p["leveling"]["stated_total_exact"]))
     row("Leveled totals exact", lambda p: _frac(p["leveling"]["leveled_total_exact"]))
     row("Scope item status (priced / included / excluded / silent)", lambda p: _frac(p["leveling"]["scope_status_accuracy"]))

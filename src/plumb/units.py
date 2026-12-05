@@ -116,10 +116,46 @@ def parse_weeks(text: str | None) -> tuple[float, float] | None:
     return (round(lo, 1), round(hi, 1))
 
 
+_UNIT = r"(weeks?|wks?|months?|mos?)\b"
+_N0 = r"(?<![\w./-])(\d+(?:\.\d+)?)"  # not part of an identifier such as BP-26-01
+_N = r"(\d+(?:\.\d+)?)"
+_LEAD_PATTERNS = (
+    rf"{_N0}\s*-\s*{_N}\s*to\s*{_N}\s*-\s*{_N}\s*{_UNIT}",  # a spread of ranges: '30-32 to 52-56 wks'
+    rf"{_N0}\s*(?:-|to)\s*{_N}\s*{_UNIT}",
+    rf"{_N0}\s*{_UNIT}",
+)
+
+
+def parse_weeks_all(text: str | None) -> list[tuple[float, float]]:
+    """Every lead time a text names, in weeks, in reading order.
+
+    'bids: 30-32 to 52-56 wks after approval; 42 wks ARO' -> [(30.0, 56.0), (42.0, 42.0)].
+    A spread of ranges ('A-B to C-D') counts as one span from the lowest to the highest figure.
+    """
+    if not text:
+        return []
+    t = text.lower().replace("–", "-").replace("—", "-")
+    found = []
+    for pat in _LEAD_PATTERNS:
+        for m in re.finditer(pat, t):
+            *nums, unit = m.groups()
+            k = 4.345 if unit.startswith("mo") else 1.0
+            vals = [float(x) * k for x in nums]
+            found.append((m.start(), round(min(vals), 1), round(max(vals), 1)))
+        t = re.sub(pat, lambda m: " " * len(m.group(0)), t)  # blank it so shorter patterns do not re-read it
+    out: list[tuple[float, float]] = []
+    for _, lo, hi in sorted(found):
+        if (lo, hi) not in out:
+            out.append((lo, hi))
+    return out
+
+
 def lead_time_basis(text: str | None) -> str:
+    """When the lead-time clock starts. A text naming both the order and approval reads as
+    'after_approval', the later start, so an ambiguous quote is never read optimistically."""
     t = (text or "").lower()
-    if "aro" in t or "receipt of order" in t or "after order" in t or "from po" in t:
-        return "aro"
-    if "approv" in t or "release" in t or "return of" in t:
+    if re.search(r"approv|released? (?:for|to) (?:manufactur|production|fabricat)|return of", t):
         return "after_approval"
+    if re.search(r"\baro\b|receipt of (?:the )?(?:purchase )?order|after (?:the )?order|from (?:the )?(?:po|order)\b", t):
+        return "aro"
     return "unknown"

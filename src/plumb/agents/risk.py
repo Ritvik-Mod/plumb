@@ -22,7 +22,7 @@ from ..config import settings
 from ..llm import metered
 from ..schemas import DeliveryRiskReport, EquipmentItem, Evidence, LeadTimeForecast, RiskItem
 from .common import as_paths, parse_date
-from .leadtime import _as_lead_time, forecast_lead_time, lognormal_params
+from .leadtime import _as_lead_time, forecast_lead_time, sample_weeks
 
 N = 20_000
 WEEK = 7.0
@@ -38,16 +38,21 @@ P_RETURN_PRECLEARED = 0.10  # product data already approved before award: fewer 
 
 # ----------------------------------------------------------------------------- reading the equipment list
 
+# A column claimed by one field cannot be claimed by another, so a field whose headers contain
+# another field's words comes first: "Planned PO Date" before "PO Date", "Submittal Status Date"
+# before "Submittal Status".
 _HEADERS = {
     "tag": ("tag", "equipment tag", "equip tag", "item tag", "equipment id", "mark", "id"),
     "description": ("description", "desc", "equipment description", "equipment", "item"),
     "category": ("category", "equipment type", "type", "class"),
     "vendor": ("vendor", "supplier", "manufacturer", "awarded to"),
-    "order_date": ("po date", "po issued", "order date", "ordered", "purchase order date", "po_date"),
-    "planned_order_date": ("planned po", "planned order", "order by", "target po", "planned po date"),
-    "quoted_lead_time": ("quoted lead time", "lead time", "quoted weeks", "lead"),
-    "submittal_status": ("submittal status", "submittal", "submittals", "status"),
-    "required_on_job": ("required on job", "roj", "need by", "required on site", "required date", "delivery required"),
+    "planned_order_date": ("planned po", "planned order", "order by", "target po"),
+    "order_date": ("po date", "po issued", "order date", "ordered", "purchase order date"),
+    "quoted_lead_time": ("quoted lead time", "lead time", "quoted weeks", "delivery period", "quoted delivery", "lead"),
+    "submittal_date": ("submittal status date", "submittal date", "status date", "approval date", "date approved", "date returned", "date submitted"),
+    "submittal_status": ("submittal status", "approval status", "drawing status", "submittal", "submittals", "status"),
+    "required_on_job": ("required on job", "roj date", "roj", "required at site", "required on site", "need by", "need date",
+                        "required date", "required by", "delivery required"),
     "activity": ("activity id", "activity", "schedule activity"),
 }
 
@@ -57,13 +62,17 @@ def _norm(h) -> str:
 
 
 def _map_headers(row: list) -> dict[str, int]:
+    """Column for each field. Names are tried in order (most specific first); among the free columns
+    a name matches as a whole word, an exact header beats one starting with it, which beats one
+    merely containing it ("ROJ Date" over "ROJ Milestone ID")."""
     found: dict[str, int] = {}
     cells = [_norm(c) for c in row]
     for field, names in _HEADERS.items():
-        for name in names:  # earlier names are more specific
-            idx = next((i for i, c in enumerate(cells) if c and (c == name or c.startswith(name + " ") or name in c)), None)
-            if idx is not None and idx not in found.values():
-                found[field] = idx
+        for name in names:
+            hits = [(0 if c == name else 1 if c.startswith(name + " ") else 2, i) for i, c in enumerate(cells)
+                    if c and i not in found.values() and re.search(rf"\b{re.escape(name)}\b", c)]
+            if hits:
+                found[field] = min(hits)[1]
                 break
     return found
 
@@ -130,6 +139,7 @@ def load_equipment(path) -> list[EquipmentItem]:
                 planned_order_date=_cell_date(get("planned_order_date")),
                 quoted_lead_time=(str(get("quoted_lead_time")).strip() if get("quoted_lead_time") not in (None, "") else None),
                 submittal_status=(str(get("submittal_status")).strip() if get("submittal_status") else None),
+                submittal_date=_cell_date(get("submittal_date")),
                 required_on_job=_cell_date(get("required_on_job")),
                 activity=(str(get("activity")).strip() if get("activity") else None),
                 source=Evidence(doc_id=path.stem, page=sheet, quote=text[:300], verified=True, match_score=100.0, locator=f"row {rnum}"),
@@ -163,18 +173,25 @@ def _tri(rng, lmh, n=N) -> np.ndarray:
     return rng.triangular(lo, mode, hi, n) * WEEK
 
 
-def _submittal_days(rng, state: str) -> tuple[np.ndarray, float]:
-    """Days from now (or from the PO) until the submittal is approved, and the expected review cycles left."""
+def _left(rng, lmh, elapsed: float) -> np.ndarray:
+    """Days still to run on a step that began `elapsed` days ago. A step already past its usual
+    length is assumed to finish within one or two weeks, not instantly."""
+    return np.maximum(_tri(rng, lmh) - elapsed, _tri(rng, (0.5, 1, 2)))
+
+
+def _submittal_days(rng, state: str, elapsed: float | None = None) -> tuple[np.ndarray, float]:
+    """Days from now (or from the PO) until the submittal is approved, and the expected review cycles left.
+    `elapsed`: days since the current step began (submitted, or returned), when the schedule gives it."""
     zero = np.zeros(N)
     if state == "approved":
         return zero, 0.0
     if state == "in_review":
-        first = _tri(rng, (0.5, 1.5, 3))
+        first = _left(rng, REVIEW, elapsed) if elapsed is not None else _tri(rng, (0.5, 1.5, 3))
         back = rng.random(N) < P_RETURN_FIRST
         return first + back * (_tri(rng, RESUBMIT) + _tri(rng, REVIEW)), 1 + P_RETURN_FIRST
     if state == "returned":
         again = rng.random(N) < P_RETURN_AGAIN
-        once = _tri(rng, RESUBMIT) + _tri(rng, REVIEW)
+        once = (_left(rng, RESUBMIT, elapsed) if elapsed is not None else _tri(rng, RESUBMIT)) + _tri(rng, REVIEW)
         return once + again * (_tri(rng, RESUBMIT) + _tri(rng, REVIEW)), 1 + P_RETURN_AGAIN
     first = _tri(rng, PREP) + _tri(rng, REVIEW)
     if state == "pre_returned":  # pre-award review already found deviations: one more cycle is certain
@@ -206,19 +223,32 @@ def simulate(item: EquipmentItem, as_of: date, forecast: LeadTimeForecast | None
                         actions=[f"Get {missing} for {item.tag}."], risk_score=0.5, confidence=0.0,
                         handoff=decide_handoff(0.0, reason=f"Missing {missing}.", question=f"What is {missing} for {item.tag}?"))
 
-    rng = _rng(f"{item.tag}|{item.vendor}|{start}|{fc.p50_weeks}|{state}")
-    mu, sigma = lognormal_params(fc)
-    mfg = rng.lognormal(mu, sigma, N) * WEEK
+    sub_date = min(item.submittal_date, as_of) if item.submittal_date else None
+    rng = _rng(f"{item.tag}|{item.vendor}|{start}|{fc.p50_weeks}|{state}|{sub_date}")
+    mfg = sample_weeks(rng, fc, N) * WEEK
     ship = _tri(rng, SHIP)
-    subm, cycles = _submittal_days(rng, state)
-    sub_start = max(start, as_of)
-    approval = np.array([(sub_start - start).days], dtype=float) + subm  # days after `start`
+    subm, cycles = _submittal_days(rng, state, (as_of - sub_date).days if sub_date and state in ("in_review", "returned") else None)
+    if state == "approved" and sub_date:
+        # approved on a known date: the factory clock started then (or at the PO, if that came later)
+        approval = np.full(N, float(max((sub_date - start).days, 0)))
+    else:
+        # still ahead (or approved on an unknown date, read as today: the latest it could have been)
+        approval = np.array([(max(start, as_of) - start).days], dtype=float) + subm  # days after `start`
     if basis == "aro":
         # the clock starts at the order, but the factory cannot ship long before drawings are approved
         duration = np.maximum(mfg, approval + 0.25 * mfg) + ship
     else:
         duration = approval + mfg + ship
     arrivals = np.array([start.toordinal()]) + duration
+    overdue = False
+    if ordered:
+        # the item has not arrived yet, so outcomes that land before today did not happen
+        pending = arrivals > as_of.toordinal()
+        if pending.mean() >= 0.02:
+            arrivals = arrivals[pending]
+        else:  # by every forecast it should have shipped already
+            overdue = True
+            arrivals = as_of.toordinal() + _tri(rng, (0.5, 2, 6))
     roj = item.required_on_job.toordinal()
     p_late = float(np.mean(arrivals > roj))
     p10, p50, p90 = (date.fromordinal(int(round(x))) for x in np.percentile(arrivals, [10, 50, 90]))
@@ -231,11 +261,24 @@ def simulate(item: EquipmentItem, as_of: date, forecast: LeadTimeForecast | None
         drivers.append(f"Quoted lead time {lt.text or f'{lt.low_weeks:g}-{lt.high_weeks:g} weeks'}; forecast P50 {fc.p50_weeks:g} / P90 {fc.p90_weeks:g} weeks.")
     else:
         drivers.append(f"No quoted lead time; published ranges give P50 {fc.p50_weeks:g} / P90 {fc.p90_weeks:g} weeks.")
+    several = bool(lt and lt.options > 1)
+    if several:
+        drivers.append(f"{lt.options} different lead times are quoted (no award yet), so the forecast spans {lt.low_weeks:g}-{lt.high_weeks:g} weeks.")
     if basis != "aro" and state != "approved":
         drivers.append("Lead time runs from submittal approval, so review time adds directly to delivery." if basis == "after_approval"
                        else "Lead-time basis unknown; assumed to run from submittal approval (the cautious reading).")
+    no_approval_date = state == "approved" and not sub_date and basis != "aro" and ordered
+    if state == "approved" and sub_date:
+        drivers.append(f"Submittal approved {sub_date.isoformat()}" + (": the quoted lead time runs from then." if basis != "aro" else "."))
+    elif no_approval_date:
+        drivers.append("Submittal approved, but the schedule gives no approval date: assumed approved today, the latest it could have been.")
+    if state == "in_review" and sub_date:
+        weeks_in = (as_of - sub_date).days / WEEK
+        drivers.append(f"Under review since {sub_date.isoformat()}" + (f" ({weeks_in:.0f} weeks; a review usually takes 2-3)." if weeks_in > 3 else "."))
+    if overdue:
+        drivers.append("By the forecast it should already have shipped: either it has (and the schedule is out of date) or it is running late.")
     if state == "returned":
-        drivers.append("Submittal was returned for revision: at least one more review cycle.")
+        drivers.append(f"Submittal was returned for revision{' on ' + sub_date.isoformat() if sub_date else ''}: at least one more review cycle.")
     elif state == "not_started":
         drivers.append("Submittal not started: preparation plus review still ahead.")
     elif state == "pre_approved":
@@ -250,6 +293,14 @@ def simulate(item: EquipmentItem, as_of: date, forecast: LeadTimeForecast | None
             actions.append(f"Place the PO by {order_by.isoformat()} to keep an 80% chance of on-time delivery.")
     if state == "returned":
         actions.append("Resubmit within a week and ask the engineer for an expedited (5 working day) review.")
+    if state == "in_review" and sub_date and (as_of - sub_date).days > 21:
+        actions.append(f"Ask the engineer for the review comments on {item.tag}: the review is past its usual length.")
+    if no_approval_date:
+        actions.append(f"Add the approval date for {item.tag}: the forecast assumes approval today, which may overstate the risk.")
+    if overdue:
+        actions.append(f"Ask {item.vendor or 'the vendor'} whether {item.tag} has shipped, and for a firm ship date if not.")
+    if several:
+        actions.append(f"Put the awarded vendor's lead time on the schedule once {item.tag} is ordered.")
     if state in ("not_started", "pre_approved", "pre_returned") and basis != "aro":
         actions.append("Ask the vendor to submit drawings within 2 weeks of PO; schedule the review in advance.")
     if p_late >= 0.2:
@@ -257,12 +308,21 @@ def simulate(item: EquipmentItem, as_of: date, forecast: LeadTimeForecast | None
     if basis == "unknown":
         actions.append("Confirm whether the quoted lead time runs from order or from submittal approval.")
 
-    conf = fc.confidence * (1.0 if lt else 0.85)
+    conf = fc.confidence * (1.0 if lt else 0.85) * (0.9 if no_approval_date else 1.0)
+    if overdue:
+        conf = min(conf, 0.5)
+    reason, question = "Forecast rests on thin evidence.", f"Confirm the lead time and need date for {item.tag}."
+    if overdue:
+        reason, question = "The item is past every forecast arrival date.", f"Has {item.tag} shipped? If not, what is the vendor's ship date?"
+    elif several:
+        reason, question = "Several lead times are quoted and the award will decide which applies.", f"Which lead time applies to {item.tag}?"
+    elif no_approval_date:
+        reason, question = "The approval date is missing, so the forecast assumes approval today.", f"When was {item.tag}'s submittal approved?"
     return RiskItem(
         **base, review_cycles_expected=round(cycles, 2), arrival_p10=p10, arrival_p50=p50, arrival_p90=p90,
         p_late=round(p_late, 3), float_days_p50=int(float_days), order_by_p80=order_by, drivers=drivers, actions=actions,
         risk_score=round(p_late, 3), confidence=round(conf, 3),
-        handoff=decide_handoff(conf, reason="Forecast rests on thin evidence.", question=f"Confirm the lead time and need date for {item.tag}."),
+        handoff=decide_handoff(conf, reason=reason, question=question),
     )
 
 

@@ -158,6 +158,7 @@ class LeadTime(BaseModel):
     high_weeks: float
     basis: Literal["after_approval", "aro", "unknown"] = "unknown"
     text: str = ""
+    options: int = Field(1, description="How many different lead times the text names (e.g. several bids before award); above 1, low-high spans them all")
     evidence: Optional[Evidence] = None
 
 
@@ -246,6 +247,7 @@ class EquipmentItem(BaseModel):
     planned_order_date: Optional[date] = None
     quoted_lead_time: Optional[str] = None
     submittal_status: Optional[str] = None
+    submittal_date: Optional[date] = Field(None, description="Date of the latest submittal action: approved, returned or submitted")
     required_on_job: Optional[date] = None
     activity: Optional[str] = None
     source: Optional[Evidence] = None
