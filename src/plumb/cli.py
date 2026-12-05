@@ -74,5 +74,93 @@ def ingest(path: Path, ocr: bool = typer.Option(False, help="Read scanned pages 
         print(p.text)
 
 
+OUT = typer.Option(None, "--out", "-o", help="Write the JSON here instead of printing it.")
+
+
+@app.command()
+def level(bids: list[Path], rfq: Path = typer.Option(None, help="The RFQ document."), award_date: str = typer.Option(None, help="YYYY-MM-DD"), out: Path = OUT):
+    """Level bids (files or a folder) against the RFQ scope."""
+    from .agents.bids import level_bids
+
+    _emit(level_bids(bids, rfq=rfq, award_date=award_date), out)
+
+
+@app.command()
+def check(spec: Path, submittal: Path, out: Path = OUT):
+    """Check a submittal against a specification section."""
+    from .agents.compliance import check_submittal
+
+    _emit(check_submittal(spec, submittal), out)
+
+
+@app.command()
+def forecast(item: str, category: str = typer.Option(None), quoted: str = typer.Option(None, help="e.g. '36-40 weeks ARO'"), out: Path = OUT):
+    """Forecast a lead time (P10/P50/P90 weeks)."""
+    from .agents.leadtime import forecast_lead_time
+
+    _emit(forecast_lead_time(item, category, quoted), out)
+
+
+@app.command()
+def risk(schedule: Path, as_of: str = typer.Option(None, help="YYYY-MM-DD; defaults to today"), out: Path = OUT):
+    """Score an equipment list (xlsx/csv) for late delivery."""
+    from .agents.risk import assess_delivery_risk
+
+    _emit(assess_delivery_risk(schedule, as_of=as_of), out)
+
+
+@app.command()
+def review(package_dir: Path, need_by: str = typer.Option(None), award_date: str = typer.Option(None), out: Path = OUT):
+    """Full package review: leveling, submittals, delivery risk, recommendation and drafted messages."""
+    from .agents.conductor import review_package
+    from .outbox import queue
+
+    r = review_package(package_dir, need_by=need_by, award_date=award_date)
+    r.outbox = queue(r.outbox)
+    _emit(r, out)
+    rec = r.recommendation
+    err.rule("Recommendation")
+    err.print(f"[bold]{rec.choice or 'no recommendation'}[/bold]  confidence {rec.confidence:.2f}" + ("  [yellow]needs a person[/yellow]" if rec.handoff.needs_human else ""))
+    for reason in rec.reasons:
+        err.print(f"  - {reason}")
+    m = r.meta
+    err.print(f"[dim]{m.provider}/{m.model}: {m.llm_calls} calls ({m.cache_hits} cached), {m.input_tokens:,} in / {m.output_tokens:,} out tokens, ${m.cost_usd:.4f}, {m.seconds:.1f}s[/dim]")
+
+
+outbox_app = typer.Typer(help="Drafted messages awaiting a person's approval.", no_args_is_help=True)
+app.add_typer(outbox_app, name="outbox")
+
+
+@outbox_app.command("list")
+def outbox_list(status: str = typer.Option(None, help="awaiting_approval | sent | discarded")):
+    from .outbox import list_drafts
+
+    for d in list_drafts(status):
+        err.print(f"[bold]{d.draft_id}[/bold] [{d.status}] to {d.to}: {d.subject}")
+
+
+@outbox_app.command("approve")
+def outbox_approve(draft_id: str):
+    """Approve a draft: it is written to out/sent/ as an .eml file (never emailed by Plumb)."""
+    from .outbox import decide
+
+    _emit(decide(draft_id, True), None)
+
+
+@outbox_app.command("discard")
+def outbox_discard(draft_id: str):
+    from .outbox import decide
+
+    _emit(decide(draft_id, False), None)
+
+
+@app.command()
+def serve(http: bool = typer.Option(False, help="Serve over streamable HTTP instead of stdio."), port: int = 8765):
+    """Run the MCP server (stdio by default, for Claude Desktop and other MCP clients)."""
+    from .server import main
+
+    main(http=http, port=port)
+
+
 if __name__ == "__main__":
     app()

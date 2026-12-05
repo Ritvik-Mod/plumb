@@ -17,6 +17,27 @@ T = TypeVar("T", bound=BaseModel)
 
 _RETRY_WAITS = (6, 15, 30, 60)
 
+# JSON Schema keywords Gemini's response_json_schema accepts; everything else (default, examples...) is dropped.
+_GEMINI_KEYS = {
+    "$id", "$defs", "$ref", "$anchor", "type", "format", "title", "description", "enum", "items", "prefixItems",
+    "minItems", "maxItems", "minimum", "maximum", "anyOf", "oneOf", "properties", "additionalProperties", "required",
+}
+
+
+def gemini_schema(node):
+    """Strip a Pydantic JSON Schema down to what Gemini's structured output understands."""
+    if isinstance(node, dict):
+        out = {}
+        for k, v in node.items():
+            if k in ("properties", "$defs"):
+                out[k] = {name: gemini_schema(sub) for name, sub in v.items()}
+            elif k in _GEMINI_KEYS:
+                out[k] = gemini_schema(v)
+        return out
+    if isinstance(node, list):
+        return [gemini_schema(x) for x in node]
+    return node
+
 
 def _extract_json(text: str) -> str:
     text = text.strip()
@@ -43,13 +64,11 @@ class GeminiProvider:
 
         parts: list = [types.Part.from_bytes(data=img, mime_type="image/png") for img in images]
         parts.append(prompt)
-        cfg = types.GenerateContentConfig(
-            system_instruction=system,
-            response_mime_type="application/json",
-            response_schema=schema,
-            temperature=0,
-            max_output_tokens=min(max_tokens, 65536),
-        )
+        common = dict(system_instruction=system, response_mime_type="application/json", max_output_tokens=min(max_tokens, 65536))
+        temp = self.s.temperature if self.s.temperature is not None else (0.0 if "gemini-2" in self.s.model else None)
+        if temp is not None:  # Gemini 3 models are tuned for their default temperature
+            common["temperature"] = temp
+        cfg = types.GenerateContentConfig(response_json_schema=gemini_schema(schema.model_json_schema()), **common)
         last: Exception | None = None
         for attempt, wait in enumerate((0,) + _RETRY_WAITS):
             if wait:
@@ -59,6 +78,10 @@ class GeminiProvider:
             except errors.APIError as e:  # 429 rate limit, 5xx overload
                 last = e
                 msg = str(e)
+                if getattr(e, "code", None) == 400 and "schema" in msg.lower() and cfg.response_json_schema is not None:
+                    # Older model versions: let the SDK convert the Pydantic class instead.
+                    cfg = types.GenerateContentConfig(response_schema=schema, **common)
+                    continue
                 if getattr(e, "code", None) == 429 and ("PerDay" in msg or "per day" in msg.lower()):
                     raise LLMError(
                         f"The free daily quota for {self.s.model} is used up. Set PLUMB_MODEL to another model "

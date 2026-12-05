@@ -88,8 +88,28 @@ def warn(message: str) -> None:
         m.warnings.append(message)
 
 
+def run_parallel(fn, items, workers: int = 4) -> list:
+    """Map fn over items on a thread pool, keeping the caller's meters (contextvars) in every worker."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    items = list(items)
+    if len(items) <= 1 or workers <= 1:
+        return [fn(x) for x in items]
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        futures = [pool.submit(contextvars.copy_context().run, fn, x) for x in items]
+        return [f.result() for f in futures]
+
+
+_record_lock = threading.Lock()
+
+
 def _record(usage: Usage | None, model: str, cached: bool) -> None:
     pin, pout = price_for(model)
+    with _record_lock:
+        _record_locked(usage, pin, pout, cached)
+
+
+def _record_locked(usage: Usage | None, pin: float, pout: float, cached: bool) -> None:
     for m in _meters.get():
         if cached:
             m.cache_hits += 1

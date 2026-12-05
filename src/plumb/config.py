@@ -71,6 +71,7 @@ class Settings:
     today: date = field(default_factory=lambda: date.fromisoformat(os.getenv("PLUMB_TODAY", date.today().isoformat())))
     # Confidence below this value always routes the item to a person.
     handoff_threshold: float = field(default_factory=lambda: float(os.getenv("PLUMB_HANDOFF_THRESHOLD", "0.70")))
+    temperature: float | None = field(default_factory=lambda: float(os.environ["PLUMB_TEMPERATURE"]) if os.getenv("PLUMB_TEMPERATURE") else None)
 
     def __post_init__(self) -> None:
         if not self.model:

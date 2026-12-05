@@ -126,7 +126,8 @@ class Statement(BaseModel):
     kind: Literal["exclusion", "qualification", "alternate", "inclusion", "clarification"]
     text: str
     scope_ids: list[str] = Field(default_factory=list)
-    amount: Optional[float] = None
+    amount: Optional[float] = Field(None, description="Positive for an add, negative for a deduct")
+    brings_to_spec: bool = Field(False, description="A priced add the bid itself offers to supply what the RFQ/spec requires")
     evidence: Evidence
 
 
@@ -170,6 +171,7 @@ class Plug(BaseModel):
 class LeveledBid(BaseModel):
     bidder: str
     doc_id: str
+    contact: Optional[str] = Field(None, description="Contact email, only if printed in the bid")
     bid_date: Optional[date] = None
     base_total: Optional[float] = None
     base_evidence: Optional[Evidence] = None
@@ -198,6 +200,7 @@ class Recommendation(BaseModel):
 
 class BidLevelingReport(BaseModel):
     package: Optional[str] = None
+    award_date: Optional[date] = Field(None, description="Planned award date (from the RFQ or given)")
     scope: list[ScopeItem]
     by_others: list[str] = Field(default_factory=list)
     bids: list[LeveledBid]
@@ -224,9 +227,9 @@ class LeadTimeForecast(BaseModel):
     item: str
     category: str
     quoted: Optional[LeadTime] = None
-    p10_weeks: float
-    p50_weeks: float
-    p90_weeks: float
+    p10_weeks: Optional[float] = Field(None, description="None when there is nothing to forecast from")
+    p50_weeks: Optional[float] = None
+    p90_weeks: Optional[float] = None
     method: str
     basis: list[str]
     references: list[RefRange]

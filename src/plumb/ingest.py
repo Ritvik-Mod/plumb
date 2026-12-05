@@ -86,9 +86,9 @@ def _load_xlsx(path: Path) -> list[Page]:
     for n, ws in enumerate(wb.worksheets, start=1):
         lines = [f"[Sheet: {ws.title}]"]
         for row in ws.iter_rows():
-            cells = [f"{c.coordinate}: {_fmt_cell(c.value)}" for c in row if c.value not in (None, "")]
+            cells = [_fmt_cell(c.value) for c in row if c.value not in (None, "")]
             if cells:
-                lines.append(" | ".join(cells))
+                lines.append(f"Row {row[0].row}: " + " | ".join(cells))
         pages.append(Page(number=n, text="\n".join(lines), source="sheet"))
     return pages
 
