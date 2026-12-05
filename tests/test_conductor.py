@@ -77,7 +77,7 @@ def review(reqs, tmp_path_factory):
         "MVS-1,15 kV switchgear,mv_switchgear,,52-60,approved,2027-12-01\n"
     )
     mp = pytest.MonkeyPatch()
-    mp.setattr(conductor, "level_bids", lambda bids, rfq=None, award_date=None: leveling_report())
+    mp.setattr(conductor, "level_bids", lambda bids, rfq=None, award_date=None, as_of=None: leveling_report())
     mp.setattr(conductor, "extract_requirements", lambda doc: reqs)
     mp.setattr(conductor, "check_submittal", lambda spec, subs, requirements=None: reports[Path(subs[0]).name])
     yield conductor.review_package(bids=["bids.pdf"], spec=[SPEC], submittals=[Path(n) for n in reports], schedule=[sched])

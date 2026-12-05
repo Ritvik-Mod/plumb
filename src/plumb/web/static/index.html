@@ -394,7 +394,9 @@ function draftCard(d) {
 // ------------------------------------------------------------------ boot
 async function boot() {
   const st = await fetch("/api/settings").then((r) => r.json());
-  $("#model").textContent = `${st.provider} · ${st.model}` + (st.offline ? " · offline replay" : st.key_found ? "" : " · no API key");
+  $("#model").textContent = `${st.provider} · ${st.model}` + (st.offline ? " · replaying the recorded run" : st.key_found ? " · live" : " · no key: replaying the recorded run");
+  $("#model").title = st.key_found && !st.offline ? "Runs call the model; repeated inputs come from the local cache." :
+    "Sample packages replay recorded model responses. Add GEMINI_API_KEY to .env to review your own documents.";
   S.packages = await fetch("/api/packages").then((r) => r.json());
   const saved = await fetch("/api/reviews").then((r) => r.json());
   $("#pkg").replaceChildren(...S.packages.map((p) => h("option", { value: p.path }, p.id + (saved.includes(p.path.split("/").pop()) ? " (saved review)" : ""))));

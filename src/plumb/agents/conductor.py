@@ -13,6 +13,7 @@ import re
 from datetime import date, timedelta
 from pathlib import Path
 
+import yaml
 from rapidfuzz import fuzz
 
 from ..confidence import decide_handoff, weakest
@@ -103,17 +104,34 @@ def _package_items(items: list[EquipmentItem], leveling: BidLevelingReport, docs
     return [i for i in items if cat and resolve_category(i.category or i.description) == cat]
 
 
+def package_settings(package_dir) -> dict:
+    """Optional package.yaml in the package folder: as_of, need_by, award_date. Arguments given to a review win."""
+    p = Path(package_dir).expanduser() / "package.yaml" if package_dir else None
+    if not p or not p.is_file():
+        return {}
+    data = yaml.safe_load(p.read_text()) or {}
+    return {k: data[k] for k in ("as_of", "need_by", "award_date") if data.get(k)}
+
+
 def review_package(package_dir=None, *, rfq=None, bids=None, spec=None, submittals=None, schedule=None,
-                   need_by: str | date | None = None, award_date: str | date | None = None) -> PackageReview:
-    """Run bid leveling, submittal compliance and delivery risk on one package and recommend an award."""
+                   need_by: str | date | None = None, award_date: str | date | None = None,
+                   as_of: str | date | None = None) -> PackageReview:
+    """Run bid leveling, submittal compliance and delivery risk on one package and recommend an award.
+
+    `as_of` is the date the package is evaluated on (bid validity, schedule start); it defaults to the
+    package's package.yaml, then to today. Pinning it makes a review reproducible on any later day.
+    """
+    cfg = package_settings(package_dir)
+    need_by, award_date = need_by or cfg.get("need_by"), award_date or cfg.get("award_date")
     found = discover(package_dir) if package_dir else {k: [] for k in ("rfq", "bids", "spec", "submittals", "schedule")}
     rfq, bids = as_paths(rfq) or found["rfq"], as_paths(bids) or found["bids"]
     spec, submittals = as_paths(spec) or found["spec"], as_paths(submittals) or found["submittals"]
     schedule = as_paths(schedule) or found["schedule"]
     s = settings()
+    today = parse_date(as_of) or parse_date(cfg.get("as_of")) or s.today
     with metered("review_package") as meter:
-        trail: list[str] = []
-        leveling = level_bids(bids, rfq=rfq[:1] or None, award_date=award_date)
+        trail: list[str] = [f"as of {today.isoformat()}"]
+        leveling = level_bids(bids, rfq=rfq[:1] or None, award_date=award_date, as_of=today)
         trail.append(f"level_bids: {len(leveling.bids)} bids on {len(leveling.scope)} scope items; leveled order {' < '.join(leveling.ranking)}.")
         award = leveling.award_date or parse_date(award_date)
         package = leveling.package or (Path(package_dir).name if package_dir else "this package")
@@ -189,8 +207,8 @@ def review_package(package_dir=None, *, rfq=None, bids=None, spec=None, submitta
             if roj and b.lead_time:
                 fc = forecast_lead_time(f"{package} ({b.bidder})", category, b.lead_time)
                 item = EquipmentItem(tag=lead_item.tag if lead_item else package, description=package, category=category, vendor=b.bidder,
-                                     planned_order_date=award or s.today, quoted_lead_time=b.lead_time.text, required_on_job=roj)
-                sim = simulate(item, s.today, forecast=fc, state=_stamp_state(rep))
+                                     planned_order_date=award or today, quoted_lead_time=b.lead_time.text, required_on_job=roj)
+                sim = simulate(item, today, forecast=fc, state=_stamp_state(rep))
                 sims[b.bidder] = (sim, item, fc, rep)
                 opt.arrival_p10, opt.arrival_p50, opt.arrival_p90 = sim.arrival_p10, sim.arrival_p50, sim.arrival_p90
                 opt.p_late = sim.p_late
@@ -205,11 +223,11 @@ def review_package(package_dir=None, *, rfq=None, bids=None, spec=None, submitta
                 opt.blocking.append(_s(lapse) + " The bidder must extend it first.")
             options.append(opt)
 
-        rec, order_note = _recommend(leveling, options, compliance, sims, roj, schedule_order_by, s.today)
+        rec, order_note = _recommend(leveling, options, compliance, sims, roj, schedule_order_by, today)
         if order_note:
             conflicts.append(order_note)
         trail.append(f"recommendation: {rec.choice or 'none'} (confidence {rec.confidence:.2f}).")
-        outbox = _drafts(package, leveling, compliance, rec, order_note, s.today)
+        outbox = _drafts(package, leveling, compliance, rec, order_note, today)
         return PackageReview(package=package, need_by=roj, leveling=leveling, compliance=compliance, options=options,
                              conflicts=conflicts, recommendation=rec, outbox=outbox, trail=trail, meta=meter.to_meta(s))
 

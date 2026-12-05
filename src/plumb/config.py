@@ -68,6 +68,8 @@ class Settings:
     rpm: int = field(default_factory=lambda: int(os.getenv("PLUMB_RPM", "0")))
     cache_dir: Path = field(default_factory=lambda: Path(os.getenv("PLUMB_CACHE_DIR", REPO_ROOT / ".plumb_cache")))
     offline: bool = field(default_factory=lambda: os.getenv("PLUMB_OFFLINE", "0") == "1")
+    # Recorded model responses shipped with the repo, so the sample packages run without a key.
+    replay_dir: Path = field(default_factory=lambda: Path(os.getenv("PLUMB_REPLAY_DIR", REPO_ROOT / "replay")))
     today: date = field(default_factory=lambda: date.fromisoformat(os.getenv("PLUMB_TODAY", date.today().isoformat())))
     # Confidence below this value always routes the item to a person.
     handoff_threshold: float = field(default_factory=lambda: float(os.getenv("PLUMB_HANDOFF_THRESHOLD", "0.70")))

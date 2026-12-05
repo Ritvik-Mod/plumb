@@ -33,7 +33,13 @@ def doctor():
     t.add_row("provider", s.provider)
     t.add_row("model", s.model)
     t.add_row("api key", "[green]found[/green]" if s.api_key() else "[red]missing[/red] (see .env.example)")
-    t.add_row("offline replay", "on" if s.offline else "off")
+    replay = s.replay_dir / "llm.sqlite"
+    if replay.is_file():
+        from .llm.core import Cache
+
+        t.add_row("recorded run", f"{len(Cache(replay, readonly=True))} responses in {replay.relative_to(s.replay_dir.parent)}")
+    mode = "offline: recorded responses only" if s.offline else ("live" if s.api_key() else "no key: recorded responses only")
+    t.add_row("mode", mode)
     t.add_row("rate limit", f"{s.rpm} requests/min")
     t.add_row("cache", str(s.cache_dir))
     t.add_row("today", s.today.isoformat())
@@ -110,12 +116,13 @@ def risk(schedule: Path, as_of: str = typer.Option(None, help="YYYY-MM-DD; defau
 
 
 @app.command()
-def review(package_dir: Path, need_by: str = typer.Option(None), award_date: str = typer.Option(None), out: Path = OUT):
+def review(package_dir: Path, need_by: str = typer.Option(None), award_date: str = typer.Option(None),
+           as_of: str = typer.Option(None, help="Evaluate as of this date (default: package.yaml, else today)."), out: Path = OUT):
     """Full package review: leveling, submittals, delivery risk, recommendation and drafted messages."""
     from .agents.conductor import review_package
     from .outbox import queue
 
-    r = review_package(package_dir, need_by=need_by, award_date=award_date)
+    r = review_package(package_dir, need_by=need_by, award_date=award_date, as_of=as_of)
     r.outbox = queue(r.outbox)
     _emit(r, out)
     rec = r.recommendation

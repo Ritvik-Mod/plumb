@@ -68,13 +68,16 @@ def _load_pdf(path: Path, llm) -> list[Page]:
 
     pdf = pdfium.PdfDocument(str(path))
     pages: list[Page] = []
+    file_id = None
     for i in range(len(pdf)):
         text = pdf[i].get_textpage().get_text_range().replace("\r\n", "\n").replace("\r", "\n")
         if len(text.strip()) >= PDF_MIN_TEXT or llm is None:
             pages.append(Page(number=i + 1, text=text, source="text"))
             continue
         img = render_pdf_page(path, i + 1, scale=2.0)
-        pages.append(Page(number=i + 1, text=llm.transcribe(img, hint=f"Page {i + 1} of {path.name}."), source="ocr"))
+        file_id = file_id or hashlib.sha256(path.read_bytes()).hexdigest()
+        pages.append(Page(number=i + 1, text=llm.transcribe(img, hint=f"Page {i + 1} of {path.name}.", image_id=f"pdf:{file_id}:p{i + 1}:x2.0"),
+                          source="ocr"))
     return pages
 
 
@@ -126,7 +129,8 @@ def _load_image(path: Path, llm) -> list[Page]:
     img = Image.open(path).convert("RGB")
     buf = io.BytesIO()
     img.save(buf, format="PNG")
-    return [Page(number=1, text=llm.transcribe(buf.getvalue(), hint=path.name), source="ocr")]
+    image_id = "img:" + hashlib.sha256(path.read_bytes()).hexdigest()
+    return [Page(number=1, text=llm.transcribe(buf.getvalue(), hint=path.name, image_id=image_id), source="ocr")]
 
 
 def load_document(path: str | Path, llm=None, doc_id: str | None = None) -> Document:

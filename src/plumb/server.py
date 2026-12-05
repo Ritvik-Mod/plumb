@@ -102,17 +102,19 @@ async def review_package(
     schedule: Optional[str] = None,
     need_by: Optional[str] = None,
     award_date: Optional[str] = None,
+    as_of: Optional[str] = None,
 ) -> PackageReview:
     """Full review of one bid package: leveling, submittal compliance, lead-time and delivery risk, cross-checks.
 
     package_dir: a folder with rfq/, bids/, spec/, submittals/ and schedule/ subfolders (or loose files),
     or pass the documents individually. Returns the recommended award with reasons, every conflict
     found between documents, and drafted clarification messages queued for a person's approval.
+    Dates are YYYY-MM-DD; as_of (the evaluation date) defaults to the package's package.yaml, else today.
     """
     from .agents.conductor import review_package as run
 
     review = await _run(run, package_dir, rfq=rfq, bids=bids, spec=spec, submittals=submittals, schedule=schedule,
-                        need_by=need_by, award_date=award_date)
+                        need_by=need_by, award_date=award_date, as_of=as_of)
     review.outbox = ob.queue(review.outbox)
     return review
 

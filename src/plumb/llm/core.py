@@ -125,11 +125,18 @@ def _record_locked(usage: Usage | None, pin: float, pout: float, cached: bool) -
 
 
 class Cache:
-    def __init__(self, path):
-        path.parent.mkdir(parents=True, exist_ok=True)
-        self._db = sqlite3.connect(path, check_same_thread=False)
-        self._db.execute("CREATE TABLE IF NOT EXISTS calls (key TEXT PRIMARY KEY, value TEXT, model TEXT, created REAL)")
+    def __init__(self, path, readonly: bool = False):
+        if readonly:
+            self._db = sqlite3.connect(f"file:{path}?mode=ro", uri=True, check_same_thread=False)
+        else:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            self._db = sqlite3.connect(path, check_same_thread=False)
+            self._db.execute("CREATE TABLE IF NOT EXISTS calls (key TEXT PRIMARY KEY, value TEXT, model TEXT, created REAL)")
         self._lock = threading.Lock()
+
+    def __len__(self) -> int:
+        with self._lock:
+            return self._db.execute("SELECT COUNT(*) FROM calls").fetchone()[0]
 
     def get(self, key: str) -> str | None:
         with self._lock:
@@ -149,6 +156,8 @@ class LLM:
     def __init__(self, s: Settings | None = None):
         self.s = s or settings()
         self.cache = Cache(self.s.cache_dir / "llm.sqlite")
+        replay = self.s.replay_dir / "llm.sqlite"
+        self.replay = Cache(replay, readonly=True) if replay.is_file() else None
         self._provider = None
         self._last_call = 0.0
         self._lock = threading.Lock()
@@ -187,19 +196,28 @@ class LLM:
         prompt: str,
         schema: type[T],
         images: list[bytes] | None = None,
+        image_ids: list[str] | None = None,
         max_tokens: int = 16000,
         task: str = "",
     ) -> T:
+        """`image_ids` name each image by its source (file hash, page, scale). The cache is keyed on those
+        instead of the pixels, so a recorded run replays on machines that render pages slightly differently."""
         images = images or []
         schema_sig = json.dumps(schema.model_json_schema(), sort_keys=True)
-        key = self._key("json", self.s.provider, self.s.model, system, prompt, schema_sig, *images)
+        img_key = list(image_ids) if image_ids and len(image_ids) == len(images) else images
+        key = self._key("json", self.s.provider, self.s.model, system, prompt, schema_sig, *img_key)
         hit = self.cache.get(key)
+        if hit is None and self.replay is not None:
+            hit = self.replay.get(key)
         if hit is not None:
             self.stats["cache_hits"] += 1
             _record(None, self.s.model, cached=True)
             return schema.model_validate_json(hit)
-        if self.s.offline:
-            raise OfflineCacheMiss(f"offline mode: no recorded response for task '{task or schema.__name__}'")
+        if self.s.offline or not self.s.api_key():
+            why = "offline mode is on" if self.s.offline else "no API key was found"
+            raise OfflineCacheMiss(
+                f"{why} and there is no recorded response for '{task or schema.__name__}'. The sample packages in "
+                f"data/packages replay a recorded run; for other documents add GEMINI_API_KEY to .env (free from Google AI Studio).")
         provider = self._get_provider()
         self._throttle()
         obj, usage = provider.generate_json(system=system, prompt=prompt, schema=schema, images=images, max_tokens=max_tokens)
@@ -208,7 +226,7 @@ class LLM:
         self.cache.put(key, obj.model_dump_json(), self.s.model)
         return obj
 
-    def transcribe(self, image: bytes, hint: str = "") -> str:
+    def transcribe(self, image: bytes, hint: str = "", image_id: str | None = None) -> str:
         """Verbatim OCR of a page image (used for scanned PDFs and photos)."""
 
         class Transcript(BaseModel):
@@ -220,7 +238,8 @@ class LLM:
             "Do not summarize, translate, correct spelling or add anything that is not printed on the page. "
             "Write [illegible] for text you cannot read."
         )
-        out = self.json(system=system, prompt=f"Transcribe this page. {hint}".strip(), schema=Transcript, images=[image], task="ocr")
+        out = self.json(system=system, prompt=f"Transcribe this page. {hint}".strip(), schema=Transcript, images=[image],
+                        image_ids=[image_id] if image_id else None, task="ocr")
         return out.text
 
 

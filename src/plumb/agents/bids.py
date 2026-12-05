@@ -209,6 +209,7 @@ def _confirm_on_image(doc: Document, page: int, value: float, what: str) -> bool
         prompt=f"What is the {what} printed on this page? Copy it exactly as printed.",
         schema=XPrinted,
         images=[img],
+        image_ids=[f"pdf:{doc.sha256}:p{page}:x2.0"],
         task=f"confirm:{doc.doc_id}",
     )
     return any(abs(n - value) < 0.5 for n in numbers_in(out.printed))
@@ -219,7 +220,8 @@ def _confirm_on_image(doc: Document, page: int, value: float, what: str) -> bool
 _NOT_FIRM = re.compile(r"not firm|subject to|surcharge|escalat|adjust|index|at time of (release|shipment)", re.I)
 
 
-def _build_bid(doc: Document, x: XBid, scope: list[ScopeItem], main: set[str], award: date | None) -> tuple[LeveledBid, list]:
+def _build_bid(doc: Document, x: XBid, scope: list[ScopeItem], main: set[str], award: date | None,
+               today: date | None = None) -> tuple[LeveledBid, list]:
     valid = {re.sub(r"[^a-z0-9]", "", s.scope_id.lower()): s.scope_id for s in scope}
     lb = LeveledBid(bidder=(x.bidder or doc.filename).strip(), doc_id=doc.doc_id, bid_date=parse_date(x.bid_date))
     email = (x.contact_email or "").strip()
@@ -327,7 +329,7 @@ def _build_bid(doc: Document, x: XBid, scope: list[ScopeItem], main: set[str], a
         expires = lb.bid_date + timedelta(days=x.validity_days)
     if val_ev and val_ev.verified and expires:
         lb.validity_expires = expires
-        today = settings().today
+        today = today or settings().today
         if expires < today:
             lb.risk_flags.append(f"Bid validity expired on {expires.isoformat()}.")
             lb.clarifications.append("Your bid validity has expired. Will you hold your price?")
@@ -430,7 +432,7 @@ def _recommend(bids: list[LeveledBid], names: dict[str, str]) -> Recommendation:
 # --------------------------------------------------------------------------- entry point
 
 
-def level_bids(bids, rfq=None, award_date: str | date | None = None) -> BidLevelingReport:
+def level_bids(bids, rfq=None, award_date: str | date | None = None, as_of: str | date | None = None) -> BidLevelingReport:
     """Level supplier bids against the RFQ scope. `bids` may be files or a folder; `rfq` is optional."""
     with metered("level_bids") as meter:
         llm = get_llm()
@@ -450,7 +452,7 @@ def level_bids(bids, rfq=None, award_date: str | date | None = None) -> BidLevel
         names = {s.scope_id: s.name for s in scope}
 
         extracted = run_parallel(lambda d: _read_bid(d, scope, by_others, key_reqs), docs)
-        built = [_build_bid(doc, x, scope, main, award) for doc, x in zip(docs, extracted)]
+        built = [_build_bid(doc, x, scope, main, award, parse_date(as_of)) for doc, x in zip(docs, extracted)]
         bids_out = [b for b, _ in built]
         _apply_plugs(bids_out, scope)
         for b, sigs in built:

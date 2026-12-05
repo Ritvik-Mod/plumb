@@ -85,6 +85,7 @@ class ReviewRequest(BaseModel):
     package: str  # a path relative to the repo, e.g. data/packages/alpha
     need_by: str | None = None
     award_date: str | None = None
+    as_of: str | None = None
 
 
 @app.post("/api/review")
@@ -102,7 +103,7 @@ def start_review(req: ReviewRequest):
         from ..agents.conductor import review_package
 
         try:
-            r = review_package(pkg, need_by=req.need_by, award_date=req.award_date)
+            r = review_package(pkg, need_by=req.need_by, award_date=req.award_date, as_of=req.as_of)
             r.outbox = ob.queue(r.outbox)
             data = json.loads(r.model_dump_json())
             data["sources"] = _sources(pkg)

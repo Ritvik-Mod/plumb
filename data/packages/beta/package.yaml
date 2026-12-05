@@ -1,0 +1,4 @@
+# Review settings for this package (all optional; arguments given to a review take precedence).
+# as_of: the date the package is evaluated on. The sample documents are dated for 5 December 2026,
+# so pinning it keeps bid validity and schedule results the same whenever the review is run.
+as_of: 2026-12-05
