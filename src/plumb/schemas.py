@@ -301,6 +301,7 @@ class OptionAssessment(BaseModel):
     compliance_action: Optional[ActionCode] = None
     compliance_issues: list[str] = Field(default_factory=list)
     lead_time: Optional[LeadTime] = None
+    arrival_p10: Optional[date] = None
     arrival_p50: Optional[date] = None
     arrival_p90: Optional[date] = None
     p_late: Optional[float] = None

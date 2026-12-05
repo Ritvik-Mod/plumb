@@ -62,3 +62,10 @@ def test_unverified_evidence_caps_confidence_and_hands_off():
     assert good >= 0.9 and bad < 0.5
     assert decide_handoff(bad).needs_human and not decide_handoff(good).needs_human
     assert decide_handoff(0.99, verdict="NEEDS_REVIEW").needs_human
+
+
+def test_dot_leaders_do_not_break_quotes():
+    doc = Document(doc_id="b", filename="b.eml", path="/x", kind="email", sha256="0",
+                   pages=[Page(number=1, text="  Freight to jobsite - FOB jobsite ............................ $21,500.00", source="email")])
+    e = verify(Evidence(doc_id="b", page=1, quote="Freight to jobsite - FOB jobsite $21,500.00"), {"b": doc})
+    assert e.verified and e.match_score == 100

@@ -152,6 +152,7 @@ class LLM:
         self._provider = None
         self._last_call = 0.0
         self._lock = threading.Lock()
+        self.stats = {"calls": 0, "cache_hits": 0}  # running totals, for progress displays
 
     @property
     def model(self) -> str:
@@ -194,6 +195,7 @@ class LLM:
         key = self._key("json", self.s.provider, self.s.model, system, prompt, schema_sig, *images)
         hit = self.cache.get(key)
         if hit is not None:
+            self.stats["cache_hits"] += 1
             _record(None, self.s.model, cached=True)
             return schema.model_validate_json(hit)
         if self.s.offline:
@@ -202,6 +204,7 @@ class LLM:
         self._throttle()
         obj, usage = provider.generate_json(system=system, prompt=prompt, schema=schema, images=images, max_tokens=max_tokens)
         _record(usage, self.s.model, cached=False)
+        self.stats["calls"] += 1
         self.cache.put(key, obj.model_dump_json(), self.s.model)
         return obj
 

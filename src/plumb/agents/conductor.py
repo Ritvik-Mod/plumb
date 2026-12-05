@@ -190,7 +190,8 @@ def review_package(package_dir=None, *, rfq=None, bids=None, spec=None, submitta
                                      planned_order_date=award or s.today, quoted_lead_time=b.lead_time.text, required_on_job=roj)
                 sim = simulate(item, s.today, forecast=fc, state=_stamp_state(rep))
                 sims[b.bidder] = (sim, item, fc, rep)
-                opt.arrival_p50, opt.arrival_p90, opt.p_late = sim.arrival_p50, sim.arrival_p90, sim.p_late
+                opt.arrival_p10, opt.arrival_p50, opt.arrival_p90 = sim.arrival_p10, sim.arrival_p50, sim.arrival_p90
+                opt.p_late = sim.p_late
                 if sim.p_late is not None and sim.p_late >= LATE_BLOCKS:
                     opt.blocking.append(f"{sim.p_late:.0%} chance of arriving after the {roj.isoformat()} need date (P50 {sim.arrival_p50}).")
                     conflicts.append(f"{b.bidder}'s lead time ({b.lead_time.text}) cannot reliably meet the {roj.isoformat()} need date if ordered on {item.planned_order_date}: P(late) {sim.p_late:.0%}.")

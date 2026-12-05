@@ -30,6 +30,7 @@ def normalize(s: str) -> str:
     s = s.translate(_DASHES).translate(_QUOTES)
     s = s.replace("­", "")
     s = re.sub(r"-\s*\n\s*", "", s)  # words hyphenated across a line break
+    s = re.sub(r"(?:\s*[.·…_]\s*){3,}", " ", s)  # dot leaders in price lists ("Freight ....... $21,500")
     s = re.sub(r"[\s|]+", " ", s)  # whitespace and table pipes
     return s.strip().lower()
 

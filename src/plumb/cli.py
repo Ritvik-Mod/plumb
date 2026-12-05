@@ -155,8 +155,17 @@ def outbox_discard(draft_id: str):
 
 
 @app.command()
+def web(port: int = 8000):
+    """Open the review app at http://127.0.0.1:8000 (click any answer to see its source page)."""
+    from .web.app import main
+
+    err.print(f"Plumb is running at [bold]http://127.0.0.1:{port}[/bold]  (Ctrl+C to stop)")
+    main(port=port)
+
+
+@app.command()
 def serve(http: bool = typer.Option(False, help="Serve over streamable HTTP instead of stdio."), port: int = 8765):
-    """Run the MCP server (stdio by default, for Claude Desktop and other MCP clients)."""
+    """Run the MCP server (stdio by default, for any MCP client)."""
     from .server import main
 
     main(http=http, port=port)
