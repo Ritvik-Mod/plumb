@@ -89,8 +89,9 @@ def _match_bidder(vendor: str | None, filename: str, bids: list[LeveledBid]) -> 
 def _stamp_state(report: ComplianceReport | None) -> str:
     if report is None:
         return "not_started"
-    return {"APPROVED": "approved", "APPROVED_AS_NOTED": "approved", "REVISE_AND_RESUBMIT": "returned",
-            "REJECTED": "returned"}.get(report.action_code, "in_review")
+    # a pre-award review does not replace the shop-drawing cycle after the PO; it changes its odds
+    return {"APPROVED": "pre_approved", "APPROVED_AS_NOTED": "pre_approved", "REVISE_AND_RESUBMIT": "pre_returned",
+            "REJECTED": "pre_returned"}.get(report.action_code, "not_started")
 
 
 def _package_items(items: list[EquipmentItem], leveling: BidLevelingReport, docs_text: str) -> list[EquipmentItem]:
@@ -136,13 +137,13 @@ def review_package(package_dir=None, *, rfq=None, bids=None, spec=None, submitta
         roj = parse_date(need_by)
         pkg_items: list[EquipmentItem] = []
         schedule_order_by = None
+        scope_text = " ".join([leveling.package or ""] + [sc.name for sc in leveling.scope])  # e.g. "Switchgear SWGR-1A and SWGR-1B"
         for f in schedule:
             try:
                 items = load_equipment(f)
             except ValueError:
                 continue
-            text = " ".join(p.text for d in load_documents(rfq[:1] + bids[:2]) for p in d.pages) if (rfq or bids) else ""
-            pkg_items = _package_items(items, leveling, text)
+            pkg_items = _package_items(items, leveling, scope_text)
             if pkg_items:
                 trail.append(f"schedule {f.name}: package supplies {', '.join(i.tag for i in pkg_items)}.")
                 break
@@ -208,6 +209,11 @@ def review_package(package_dir=None, *, rfq=None, bids=None, spec=None, submitta
                              conflicts=conflicts, recommendation=rec, outbox=outbox, trail=trail, meta=meter.to_meta(s))
 
 
+def _s(text: str) -> str:
+    """One sentence: no doubled full stop when joining rationale strings."""
+    return text.rstrip(" .") + "."
+
+
 def _recommend(leveling, options, compliance, sims, roj, schedule_order_by, today) -> tuple[Recommendation, str | None]:
     by_name = {b.bidder: b for b in leveling.bids}
     ranked = sorted((o for o in options if o.leveled_total is not None), key=lambda o: o.leveled_total)
@@ -221,28 +227,29 @@ def _recommend(leveling, options, compliance, sims, roj, schedule_order_by, toda
         return Recommendation(choice=None, reasons=["Every bid has a blocking issue."] + [f"{o.bidder}: {o.blocking[0]}" for o in ranked],
                               confidence=0.3, handoff=decide_handoff(0.3, reason="Every bid has a blocking issue.",
                                                                      question="Which blocking issues can be cleared by clarification or re-bid?")), None
-    reasons.append(f"{choice.bidder}: lowest leveled cost with no blocking issue, {money(choice.leveled_total)}"
-                   + (f"; submittal {choice.compliance_action.replace('_', ' ').lower()}" if choice.compliance_action else "")
-                   + (f"; {choice.p_late:.0%} chance of late delivery" if choice.p_late is not None else "") + ".")
+    reasons.append(_s(f"{choice.bidder}: lowest leveled cost with no blocking issue, {money(choice.leveled_total)}"
+                      + (f"; submittal {choice.compliance_action.replace('_', ' ').lower()}" if choice.compliance_action else "")
+                      + (f"; {choice.p_late:.0%} chance of late delivery" if choice.p_late is not None else "")))
     if paper and paper.bidder != choice.bidder:
-        reasons.append(f"Lowest on paper was {paper.bidder} at {money(paper.paper_total)}: {money(choice.leveled_total - paper.paper_total)} cheaper on paper, "
-                       f"{money(choice.leveled_total - (paper.leveled_total or paper.paper_total))} after leveling, and passed over because: {paper.blocking[0] if paper.blocking else 'see notes'}.")
+        reasons.append(_s(f"Lowest on paper was {paper.bidder} at {money(paper.paper_total)}: {money(choice.leveled_total - paper.paper_total)} cheaper on paper, "
+                          f"{money(choice.leveled_total - (paper.leveled_total or paper.paper_total))} after leveling, and passed over because: "
+                          + ("; ".join(b.rstrip(' .') for b in paper.blocking[:2]) if paper.blocking else "see notes")))
     for o in ranked:
         if o is choice:
             break
         if o is not paper:
-            reasons.append(f"{o.bidder} levels lower ({money(o.leveled_total)}) but: {o.blocking[0]}")
+            reasons.append(_s(f"{o.bidder} levels lower ({money(o.leveled_total)}) but: " + "; ".join(b.rstrip(' .') for b in o.blocking[:2])))
     conf_parts = [by_name[choice.bidder].confidence]
     rep = compliance.get(choice.bidder)
     conf_parts.append(rep.confidence if rep else 0.6)
-    if choice.bidder in sims:
-        conf_parts.append(sims[choice.bidder][0].confidence)
+    if choice.bidder in sims and (sims[choice.bidder][0].p_late or 0) >= 0.1:
+        conf_parts.append(sims[choice.bidder][0].confidence)  # forecast doubt matters only when lateness is plausible
     conf = weakest(conf_parts)
     nxt = next((o for o in ranked if o is not choice and not o.blocking), None)
     if nxt:
         gap = nxt.leveled_total - choice.leveled_total
         extra = [n for n in nxt.notes if "not firm" in n or "validity" in n.lower() or "late" in n]
-        reasons.append(f"Next best without blocking issues: {nxt.bidder} at {money(nxt.leveled_total)} (+{money(gap)})" + (f"; also {extra[0][0].lower() + extra[0][1:]}" if extra else "") + ".")
+        reasons.append(_s(f"Next best without blocking issues: {nxt.bidder} at {money(nxt.leveled_total)} (+{money(gap)})" + (f"; also {extra[0][0].lower() + extra[0][1:]}" if extra else "")))
         if gap < 0.01 * choice.leveled_total and len(extra) == 0:
             conf = min(conf, 0.65)
             reasons.append("Close call on price: confirm scope with both bidders before deciding.")
@@ -253,14 +260,14 @@ def _recommend(leveling, options, compliance, sims, roj, schedule_order_by, toda
     order_note = None
     if choice.bidder in sims:
         sim, item, fc, crep = sims[choice.bidder]
-        if sim.order_by_p80:
-            reasons.append(f"Order {choice.bidder}'s equipment by {sim.order_by_p80.isoformat()} to keep an 80% chance of meeting {roj.isoformat()}.")
         if schedule_order_by and sim.order_by_p80 and schedule_order_by > sim.order_by_p80:
             late_item = item.model_copy(update={"planned_order_date": schedule_order_by})
             later = simulate(late_item, today, forecast=fc, state=_stamp_state(crep))
             order_note = (f"The schedule's order-by date ({schedule_order_by.isoformat()}) is too late for {choice.bidder}: ordering then gives a "
                           f"{later.p_late:.0%} chance of missing {roj.isoformat()}. The 80% order-by date is {sim.order_by_p80.isoformat()}.")
             reasons.append(order_note)
+        elif sim.order_by_p80:
+            reasons.append(f"Order {choice.bidder}'s equipment by {sim.order_by_p80.isoformat()} to keep an 80% chance of meeting {roj.isoformat()}.")
     return Recommendation(choice=choice.bidder, reasons=reasons, confidence=round(conf, 3),
                           handoff=decide_handoff(conf, reason="The comparison is close or rests on weak evidence.",
                                                  question=f"Confirm {choice.bidder} as the recommended award.")), order_note

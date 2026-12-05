@@ -34,6 +34,7 @@ REVIEW = (1.5, 2, 3)  # engineer's review of one submission
 SHIP = (0.5, 1, 2)
 P_RETURN_FIRST = 0.30  # chance a first submission comes back Revise & Resubmit
 P_RETURN_AGAIN = 0.20  # chance a resubmission comes back again
+P_RETURN_PRECLEARED = 0.10  # product data already approved before award: fewer surprises in shop drawings
 
 # ----------------------------------------------------------------------------- reading the equipment list
 
@@ -175,9 +176,14 @@ def _submittal_days(rng, state: str) -> tuple[np.ndarray, float]:
         again = rng.random(N) < P_RETURN_AGAIN
         once = _tri(rng, RESUBMIT) + _tri(rng, REVIEW)
         return once + again * (_tri(rng, RESUBMIT) + _tri(rng, REVIEW)), 1 + P_RETURN_AGAIN
-    back = rng.random(N) < P_RETURN_FIRST
     first = _tri(rng, PREP) + _tri(rng, REVIEW)
-    return first + back * (_tri(rng, RESUBMIT) + _tri(rng, REVIEW)), 1 + P_RETURN_FIRST
+    if state == "pre_returned":  # pre-award review already found deviations: one more cycle is certain
+        again = rng.random(N) < P_RETURN_AGAIN
+        cycle = _tri(rng, RESUBMIT) + _tri(rng, REVIEW)
+        return first + cycle + again * (_tri(rng, RESUBMIT) + _tri(rng, REVIEW)), 2 + P_RETURN_AGAIN
+    p_back = P_RETURN_PRECLEARED if state == "pre_approved" else P_RETURN_FIRST
+    back = rng.random(N) < p_back
+    return first + back * (_tri(rng, RESUBMIT) + _tri(rng, REVIEW)), 1 + p_back
 
 
 def simulate(item: EquipmentItem, as_of: date, forecast: LeadTimeForecast | None = None, state: str | None = None) -> RiskItem:
@@ -232,6 +238,10 @@ def simulate(item: EquipmentItem, as_of: date, forecast: LeadTimeForecast | None
         drivers.append("Submittal was returned for revision: at least one more review cycle.")
     elif state == "not_started":
         drivers.append("Submittal not started: preparation plus review still ahead.")
+    elif state == "pre_approved":
+        drivers.append("Product data was approved before award; shop drawings still need one review after the PO.")
+    elif state == "pre_returned":
+        drivers.append("The pre-award submittal was returned with deviations: expect at least two review cycles after the PO.")
 
     if not ordered and order_by:
         if order_by < as_of:
@@ -240,7 +250,7 @@ def simulate(item: EquipmentItem, as_of: date, forecast: LeadTimeForecast | None
             actions.append(f"Place the PO by {order_by.isoformat()} to keep an 80% chance of on-time delivery.")
     if state == "returned":
         actions.append("Resubmit within a week and ask the engineer for an expedited (5 working day) review.")
-    if state == "not_started" and basis != "aro":
+    if state in ("not_started", "pre_approved", "pre_returned") and basis != "aro":
         actions.append("Ask the vendor to submit drawings within 2 weeks of PO; schedule the review in advance.")
     if p_late >= 0.2:
         actions.append(f"Ask {item.vendor or 'the vendor'} for a written ship date and a reserved production slot; plan a fallback (temporary equipment, resequencing).")
