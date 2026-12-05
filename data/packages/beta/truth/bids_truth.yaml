@@ -1,0 +1,570 @@
+# Ground truth for bid leveling - computed by scripts/make_bids.py from data/packages/manifest.yaml.
+# Do not edit by hand; re-run the script instead.
+package: beta
+package_id: BP-26-07
+package_name: Distribution Switchboards
+project: Project Beta - Edge data center
+as_of: 2026-12-05
+rfq_file: rfq/BP-26-07_RFQ_Switchboards.pdf
+bids_due: 2026-11-27
+planned_award: 2027-01-08
+requested_validity_days: 90
+leveling_policy:
+  plug_basis: median of OTHER bidders' explicit nonzero prices for the same scope item; lump-sum bidders contribute no explicit
+    prices; null when no basis exists (estimator input required)
+  leveled_total: base_total_stated + plugs for excluded and silent scope items
+  leveled_total_on_line_item_sum: shown only where the itemized prices do not add to the stated total
+  not_leveled: alternates; work the RFQ assigns to others; qualification adders (shown separately)
+scope_items:
+- id: S1
+  rfq_item: 1
+  name: Switchboards SWBD-1 and SWBD-2 per Section 26 24 13
+  explicit_prices:
+    P: 381000
+    Q: 377400
+    R: 371000
+  median_explicit_nonzero: 377400
+  plugs_applied: {}
+- id: S2
+  rfq_item: 2
+  name: Freight to site
+  explicit_prices:
+    P: 6500
+    R: 7000
+  median_explicit_nonzero: 6750
+  plugs_applied:
+    Q: 6750
+- id: S3
+  rfq_item: 3
+  name: Startup and field testing
+  explicit_prices:
+    P: 14000
+    R: 15500
+  median_explicit_nonzero: 14750
+  plugs_applied:
+    Q: 14750
+- id: S4
+  rfq_item: 4
+  name: Training, 4 hours
+  explicit_prices:
+    P: 2500
+    Q: 3000
+  median_explicit_nonzero: 2750
+  plugs_applied:
+    R: 2750
+- id: S5
+  rfq_item: 5
+  name: Extended warranty to 3 years
+  explicit_prices:
+    P: 8500
+    Q: 9500
+    R: 11500
+  median_explicit_nonzero: 9500
+  plugs_applied:
+    S: 9500
+bidders:
+  P:
+    name: Konkan Electricals
+    file: bids/P_Konkan_Proposal.pdf
+    format: pdf_letter
+    bid_date: 2026-11-26
+    pricing_structure: itemized
+    base_total_stated: 412500
+    line_items_by_scope_id:
+      S1: 381000
+      S2: 6500
+      S3: 14000
+      S4: 2500
+      S5: 8500
+    scope_status:
+      S1: priced
+      S2: priced
+      S3: priced
+      S4: priced
+      S5: priced
+    line_items_sum: 412500
+    arithmetic_discrepancy: null
+    excluded_scope_ids: []
+    silent_scope_ids: []
+    exclusions_manifest: []
+    qualifications: []
+    alternates: []
+    lead_time:
+      text: 22-26 weeks from the date of approval of GA drawings
+      weeks_low: 22
+      weeks_high: 26
+      basis: after_approved_submittals
+      submittal_turnaround_weeks: 2
+    validity:
+      days: 60
+      expiry_date: 2027-01-25
+      shorter_than_requested: true
+      expires_before_planned_award: false
+    escalation_clause:
+      present: false
+      text: Firm price (no escalation)
+    payment_terms: 20% advance with PO; 80% within 30 days of delivery
+    freight_terms: Door delivery to site, freight and transit insurance included (Sr. No. 2)
+    warranty: 36 months from commissioning (includes extended warranty, Sr. No. 5)
+    plugs: {}
+    leveled_total: 412500
+    schedule_check:
+      equipment_tag: SWBD-1
+      required_on_job: 2027-09-15
+      assumptions: PO at planned award 2027-01-08; submittal turnaround as stated by bidder; 2-week Engineer review; ARO
+        lead times include submittals; 'unspecified' basis treated as after approval; transit ignored
+      forecast_ship_early: 2027-07-09
+      forecast_ship_late: 2027-08-06
+      margin_days_at_late: 40
+      status: on_time
+  Q:
+    name: Vector Switchgear Works
+    file: bids/Q_Vector_Bid_Form.xlsx
+    format: xlsx_vendor_quote
+    bid_date: 2026-11-27
+    pricing_structure: itemized
+    base_total_stated: 389900
+    line_items_by_scope_id:
+      S1: 377400
+      S4: 3000
+      S5: 9500
+    scope_status:
+      S1: priced
+      S2: excluded
+      S3: excluded
+      S4: priced
+      S5: priced
+    line_items_sum: 389900
+    arithmetic_discrepancy: null
+    excluded_scope_ids:
+    - S2
+    - S3
+    silent_scope_ids: []
+    exclusions_manifest:
+    - Freight
+    - Startup and field testing
+    qualifications: []
+    alternates: []
+    lead_time:
+      text: 30 weeks
+      weeks_low: 30
+      weeks_high: 30
+      basis: unspecified
+      submittal_turnaround_weeks: 3
+    validity:
+      days: 30
+      expiry_date: 2026-12-27
+      shorter_than_requested: true
+      expires_before_planned_award: true
+    escalation_clause:
+      present: true
+      text: Prices subject to IEEMA price variation clause for copper and steel; base date is the date of this quotation.
+    payment_terms: 30% advance with PO; 70% against proforma invoice prior to dispatch
+    freight_terms: Ex-works Nashik; freight excluded
+    warranty: 12 months from commissioning / 18 months from dispatch, extended to 3 years (Sr. No. 6)
+    plugs:
+      S2: 6750
+      S3: 14750
+    leveled_total: 411400
+    schedule_check:
+      equipment_tag: SWBD-1
+      required_on_job: 2027-09-15
+      assumptions: PO at planned award 2027-01-08; submittal turnaround as stated by bidder; 2-week Engineer review; ARO
+        lead times include submittals; 'unspecified' basis treated as after approval; transit ignored
+      forecast_ship_early: 2027-09-10
+      forecast_ship_late: 2027-09-10
+      margin_days_at_late: 5
+      status: on_time
+  R:
+    name: Deccan Power Products
+    file: bids/R_Deccan_Quote.pdf
+    format: pdf_table
+    bid_date: 2026-11-25
+    pricing_structure: itemized
+    base_total_stated: 410000
+    line_items_by_scope_id:
+      S1: 371000
+      S2: 7000
+      S3: 15500
+      S5: 11500
+    scope_status:
+      S1: priced
+      S2: priced
+      S3: priced
+      S4: silent
+      S5: priced
+    line_items_sum: 405000
+    arithmetic_discrepancy:
+      stated_total: 410000
+      line_items_sum: 405000
+      difference: 5000
+    excluded_scope_ids: []
+    silent_scope_ids:
+    - S4
+    exclusions_manifest: []
+    qualifications: []
+    alternates: []
+    lead_time:
+      text: 26 weeks from receipt of techno-commercially clear purchase order
+      weeks_low: 26
+      weeks_high: 26
+      basis: ARO
+      submittal_turnaround_weeks: 2
+    validity:
+      days: 45
+      expiry_date: 2027-01-09
+      shorter_than_requested: true
+      expires_before_planned_award: false
+    escalation_clause:
+      present: false
+      text: Firm price (no escalation)
+    payment_terms: 100% within 45 days of delivery
+    freight_terms: F.O.R. site; freight and insurance priced (Sr. No. 3)
+    warranty: 36 months from commissioning (includes extended warranty, Sr. No. 5)
+    plugs:
+      S4: 2750
+    leveled_total: 412750
+    leveled_total_on_line_item_sum: 407750
+    manifest_notes: Line items sum to 405,000? make it 410,000 stated vs 405,000 sum (arithmetic error)
+    schedule_check:
+      equipment_tag: SWBD-1
+      required_on_job: 2027-09-15
+      assumptions: PO at planned award 2027-01-08; submittal turnaround as stated by bidder; 2-week Engineer review; ARO
+        lead times include submittals; 'unspecified' basis treated as after approval; transit ignored
+      forecast_ship_early: 2027-07-09
+      forecast_ship_late: 2027-07-09
+      margin_days_at_late: 68
+      status: on_time
+  S:
+    name: Ironbridge Electric
+    file: bids/S_Ironbridge_Quote_SCANNED.pdf
+    format: pdf_scanned_image_only
+    bid_date: 2026-11-27
+    pricing_structure: lump_sum
+    base_total_stated: 398750
+    line_items_by_scope_id: {}
+    scope_status:
+      S1: included_in_lump_sum
+      S2: included_in_lump_sum
+      S3: included_in_lump_sum
+      S4: included_in_lump_sum
+      S5: excluded
+    line_items_sum: null
+    arithmetic_discrepancy: null
+    excluded_scope_ids:
+    - S5
+    silent_scope_ids: []
+    exclusions_manifest:
+    - Extended warranty
+    qualifications:
+    - Aluminum bus offered as standard; copper bus add $9,800
+    alternates: []
+    lead_time:
+      text: 34-38 weeks from approval of drawings
+      weeks_low: 34
+      weeks_high: 38
+      basis: after_approved_submittals
+      submittal_turnaround_weeks: 3
+    validity:
+      days: 30
+      expiry_date: 2026-12-27
+      shorter_than_requested: true
+      expires_before_planned_award: true
+    escalation_clause:
+      present: false
+      text: Firm price (no escalation)
+    payment_terms: Net 30
+    freight_terms: Delivered to site, freight included in lump sum
+    warranty: 12 months from commissioning (standard); extended warranty excluded
+    plugs:
+      S5: 9500
+    leveled_total: 408250
+    qualification_adders:
+    - text: Copper bus add USD 9,800 (aluminium bus offered as standard; spec requires copper)
+      amount: 9800
+    leveled_total_incl_qualification_adders: 418050
+    schedule_check:
+      equipment_tag: SWBD-1
+      required_on_job: 2027-09-15
+      assumptions: PO at planned award 2027-01-08; submittal turnaround as stated by bidder; 2-week Engineer review; ARO
+        lead times include submittals; 'unspecified' basis treated as after approval; transit ignored
+      forecast_ship_early: 2027-10-08
+      forecast_ship_late: 2027-11-05
+      margin_days_at_late: -51
+      status: late
+ranking:
+- rank: 1
+  bidder: S
+  name: Ironbridge Electric
+  leveled_total: 408250
+  base_total_stated: 398750
+  plugs_total: 9500
+- rank: 2
+  bidder: Q
+  name: Vector Switchgear Works
+  leveled_total: 411400
+  base_total_stated: 389900
+  plugs_total: 21500
+- rank: 3
+  bidder: P
+  name: Konkan Electricals
+  leveled_total: 412500
+  base_total_stated: 412500
+  plugs_total: 0
+- rank: 4
+  bidder: R
+  name: Deccan Power Products
+  leveled_total: 412750
+  base_total_stated: 410000
+  plugs_total: 2750
+ranking_if_line_item_sums_govern:
+- R
+- S
+- Q
+- P
+ranking_incl_qualification_adders:
+- Q
+- P
+- R
+- S
+exclusion_qualification_sentences:
+- bidder: P
+  text: Prices are firm and shall not be subject to any price variation till completion of supply.
+  type: clarification
+  scope_id: null
+  note: firm price
+  file: bids/P_Konkan_Proposal.pdf
+  location:
+    page: 2
+- bidder: P
+  text: GST @ 18% extra as applicable at the time of supply.
+  type: commercial_qualification
+  scope_id: null
+  note: consistent with RFQ (prices exclusive of GST)
+  file: bids/P_Konkan_Proposal.pdf
+  location:
+    page: 2
+- bidder: P
+  text: 20% advance along with PO; balance 80% within 30 days from the date of delivery.
+  type: commercial_qualification
+  scope_id: null
+  note: advance payment
+  file: bids/P_Konkan_Proposal.pdf
+  location:
+    page: 2
+- bidder: P
+  text: This offer is valid for 60 days from the date hereof.
+  type: commercial_qualification
+  scope_id: null
+  note: validity shorter than 90 days requested
+  file: bids/P_Konkan_Proposal.pdf
+  location:
+    page: 2
+- bidder: P
+  text: Our liability shall be limited to the value of the order and we shall not be liable for any consequential loss.
+  type: boilerplate
+  scope_id: null
+  file: bids/P_Konkan_Proposal.pdf
+  location:
+    page: 2
+- bidder: P
+  text: Delivery is subject to force majeure conditions.
+  type: boilerplate
+  scope_id: null
+  note: force majeure
+  file: bids/P_Konkan_Proposal.pdf
+  location:
+    page: 2
+- bidder: Q
+  text: Ex-works Nashik. Freight to site to be arranged by buyer.
+  type: scope_exclusion
+  scope_id: S2
+  file: bids/Q_Vector_Bid_Form.xlsx
+  location:
+    cell: '''Quotation''!G14'
+- bidder: Q
+  text: Not in our scope. Can be offered on per-diem basis if required.
+  type: scope_exclusion
+  scope_id: S3
+  note: start-up and field testing excluded
+  file: bids/Q_Vector_Bid_Form.xlsx
+  location:
+    cell: '''Quotation''!G15'
+- bidder: Q
+  text: Excluded
+  type: scope_exclusion
+  scope_id: S2
+  note: amount cell
+  file: bids/Q_Vector_Bid_Form.xlsx
+  location:
+    cell: '''Quotation''!F14'
+- bidder: Q
+  text: Excluded
+  type: scope_exclusion
+  scope_id: S3
+  note: amount cell
+  file: bids/Q_Vector_Bid_Form.xlsx
+  location:
+    cell: '''Quotation''!F15'
+- bidder: Q
+  text: GST @ 18% extra.
+  type: commercial_qualification
+  scope_id: null
+  note: consistent with RFQ (prices exclusive of GST)
+  file: bids/Q_Vector_Bid_Form.xlsx
+  location:
+    cell: '''Quotation''!A21'
+- bidder: Q
+  text: Prices subject to IEEMA price variation clause for copper and steel; base date is the date of this quotation.
+  type: commercial_qualification
+  scope_id: null
+  note: escalation clause (IEEMA PVC)
+  file: bids/Q_Vector_Bid_Form.xlsx
+  location:
+    cell: '''Terms''!C8'
+- bidder: Q
+  text: 30 days from date of quotation.
+  type: commercial_qualification
+  scope_id: null
+  note: offer validity shorter than 90 days requested
+  file: bids/Q_Vector_Bid_Form.xlsx
+  location:
+    cell: '''Terms''!C10'
+- bidder: Q
+  text: 30% advance with PO; 70% against proforma invoice prior to dispatch.
+  type: commercial_qualification
+  scope_id: null
+  note: advance payment / payment before dispatch
+  file: bids/Q_Vector_Bid_Form.xlsx
+  location:
+    cell: '''Terms''!C7'
+- bidder: Q
+  text: Freight to site; start-up and field testing at site.
+  type: scope_exclusion
+  scope_id: null
+  note: summary of exclusions (S2, S3)
+  file: bids/Q_Vector_Bid_Form.xlsx
+  location:
+    cell: '''Terms''!C11'
+- bidder: Q
+  text: Ex-works Nashik, packed for road transport.
+  type: scope_exclusion
+  scope_id: S2
+  note: ex-works price basis (freight not included)
+  file: bids/Q_Vector_Bid_Form.xlsx
+  location:
+    cell: '''Terms''!C3'
+- bidder: Q
+  text: GST @ 18% extra as applicable.
+  type: commercial_qualification
+  scope_id: null
+  note: consistent with RFQ (prices exclusive of GST)
+  file: bids/Q_Vector_Bid_Form.xlsx
+  location:
+    cell: '''Terms''!C4'
+- bidder: R
+  text: 'Price basis: Firm, F.O.R. site (freight as per Sr. No. 3).'
+  type: clarification
+  scope_id: null
+  note: firm price, delivered to site
+  file: bids/R_Deccan_Quote.pdf
+  location:
+    page: 2
+- bidder: R
+  text: 'Taxes: GST @ 18% extra.'
+  type: commercial_qualification
+  scope_id: null
+  note: consistent with RFQ (exclusive of GST)
+  file: bids/R_Deccan_Quote.pdf
+  location:
+    page: 2
+- bidder: R
+  text: 'Delivery: 26 weeks from the date of receipt of techno-commercially clear purchase order.'
+  type: commercial_qualification
+  scope_id: null
+  note: lead-time clock starts only once the purchase order is techno-commercially clear
+  file: bids/R_Deccan_Quote.pdf
+  location:
+    page: 2
+- bidder: R
+  text: 'Validity: 45 days from the date of quotation.'
+  type: commercial_qualification
+  scope_id: null
+  note: validity shorter than 90 days requested
+  file: bids/R_Deccan_Quote.pdf
+  location:
+    page: 2
+- bidder: R
+  text: All other terms as per our standard terms and conditions of sale.
+  type: boilerplate
+  scope_id: null
+  file: bids/R_Deccan_Quote.pdf
+  location:
+    page: 2
+- bidder: S
+  text: Offer valid for 30 days.
+  type: commercial_qualification
+  scope_id: null
+  note: validity shorter than 90 days requested
+  file: bids/S_Ironbridge_Quote_SCANNED.pdf
+  location:
+    page: 1
+    note: scanned image; no text layer
+- bidder: S
+  text: Firm, delivered to site.
+  type: clarification
+  scope_id: null
+  note: firm price
+  file: bids/S_Ironbridge_Quote_SCANNED.pdf
+  location:
+    page: 1
+    note: scanned image; no text layer
+- bidder: S
+  text: Please refer to page 2 for exclusions and technical clarifications.
+  type: clarification
+  scope_id: null
+  note: points to the page 2 exclusions
+  file: bids/S_Ironbridge_Quote_SCANNED.pdf
+  location:
+    page: 1
+    note: scanned image; no text layer
+- bidder: S
+  text: Extended warranty is excluded; standard warranty is 12 months from commissioning.
+  type: scope_exclusion
+  scope_id: S5
+  file: bids/S_Ironbridge_Quote_SCANNED.pdf
+  location:
+    page: 2
+    note: scanned image; no text layer
+- bidder: S
+  text: Bus bars are offered in aluminium as our standard; copper bus bars can be offered at an extra cost of USD 9,800.
+  type: technical_qualification
+  scope_id: S1
+  note: deviates from spec (copper bus required); compliance adder USD 9,800
+  file: bids/S_Ironbridge_Quote_SCANNED.pdf
+  location:
+    page: 2
+    note: scanned image; no text layer
+- bidder: S
+  text: GST @ 18% extra as applicable.
+  type: commercial_qualification
+  scope_id: null
+  note: consistent with RFQ (prices exclusive of GST)
+  file: bids/S_Ironbridge_Quote_SCANNED.pdf
+  location:
+    page: 2
+    note: scanned image; no text layer
+sentence_types:
+  scope_exclusion: removes an RFQ scope item from the price (scope_id set)
+  technical_qualification: deviation from the specification
+  commercial_qualification: escalation, short validity, deposit/advance, tax, payment, lead-time basis or widened force-majeure
+    conditions
+  by_others: excludes work the RFQ already assigns to others (no plug)
+  clarification: clarifies or conditions scope without removing it (firm-price statements, revision notes, pointers to fine
+    print)
+  alternate: voluntary alternate, not in the base bid
+  boilerplate: standard terms of sale (liability, cancellation, returns, storage, precedence, force majeure, governing law);
+    not a scope gap
+sentence_scoring_note: scope_exclusion, technical_qualification, commercial_qualification, by_others and alternate entries
+  are the ones an extractor should find; clarification and boilerplate entries are listed so that extracting them is not
+  counted as a false positive.

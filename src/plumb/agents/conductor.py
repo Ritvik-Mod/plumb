@@ -180,9 +180,11 @@ def review_package(package_dir=None, *, rfq=None, bids=None, spec=None, submitta
                     conflicts.append(msg)
             if any(f.startswith("Bid validity expired") for f in b.risk_flags):
                 opt.blocking.append("Bid validity has expired.")
+            # A price that lapses before the award cannot be accepted as it stands; the clarification asks for an extension.
+            lapse = next((f for f in b.risk_flags if f.startswith("Bid validity ends") and "before the planned award" in f), None)
             if b.arithmetic_flag:
                 opt.notes.append(b.arithmetic_flag)
-            opt.notes += [f for f in b.risk_flags if not f.startswith("Qualification")]
+            opt.notes += [f for f in b.risk_flags if not f.startswith("Qualification") and f != lapse]
 
             if roj and b.lead_time:
                 fc = forecast_lead_time(f"{package} ({b.bidder})", category, b.lead_time)
@@ -199,6 +201,8 @@ def review_package(package_dir=None, *, rfq=None, bids=None, spec=None, submitta
                     opt.notes.append(f"{sim.p_late:.0%} chance of arriving late.")
             elif roj is None:
                 opt.notes.append("No need date known, so delivery risk was not assessed.")
+            if lapse:  # listed last: unlike the issues above, a letter from the bidder clears it
+                opt.blocking.append(_s(lapse) + " The bidder must extend it first.")
             options.append(opt)
 
         rec, order_note = _recommend(leveling, options, compliance, sims, roj, schedule_order_by, s.today)
@@ -257,6 +261,8 @@ def _recommend(leveling, options, compliance, sims, roj, schedule_order_by, toda
     if not rep:
         reasons.append(f"No submittal from {choice.bidder} was reviewed: check technical compliance before award.")
         conf = min(conf, 0.6)
+    unsettled = _ranking_questions(choice, ranked, by_name)
+    reasons += unsettled
 
     order_note = None
     if choice.bidder in sims:
@@ -269,9 +275,45 @@ def _recommend(leveling, options, compliance, sims, roj, schedule_order_by, toda
             reasons.append(order_note)
         elif sim.order_by_p80:
             reasons.append(f"Order {choice.bidder}'s equipment by {sim.order_by_p80.isoformat()} to keep an 80% chance of meeting {roj.isoformat()}.")
-    return Recommendation(choice=choice.bidder, reasons=reasons, confidence=round(conf, 3),
-                          handoff=decide_handoff(conf, reason="The comparison is close or rests on weak evidence.",
-                                                 question=f"Confirm {choice.bidder} as the recommended award.")), order_note
+    if unsettled:
+        handoff = decide_handoff(conf, verdict="NEEDS_REVIEW", reason="The ranking depends on an arithmetic error a bidder has to settle.",
+                                 question=unsettled[0])
+    else:
+        handoff = decide_handoff(conf, reason="The comparison is close or rests on weak evidence.",
+                                 question=f"Confirm {choice.bidder} as the recommended award.")
+    return Recommendation(choice=choice.bidder, reasons=reasons, confidence=round(conf, 3), handoff=handoff), order_note
+
+
+def _ranking_questions(choice, ranked, by_name) -> list[str]:
+    """Questions whose answers could change the winner: a bid whose line items and stated total disagree.
+
+    Leveling carries the stated total, but a bidder may stand behind its line items instead. When the
+    other figure would reorder the choice against an unblocked rival, the recommendation is not settled.
+    """
+    def alt(o):
+        b = by_name[o.bidder]
+        if not (b.arithmetic_flag and b.line_items_sum is not None and b.base_total is not None and o.leveled_total is not None):
+            return None
+        return o.leveled_total - b.base_total + b.line_items_sum
+
+    out = []
+    for o in ranked:
+        a = alt(o)
+        if o is choice or o.blocking or a is None or a >= choice.leveled_total:
+            continue
+        b = by_name[o.bidder]
+        out.append(_s(f"Not settled: {o.bidder}'s line items add to {money(b.line_items_sum)} but its stated total is {money(b.base_total)}. "
+                      f"If the line items are right, {o.bidder} levels at {money(a)}, below {choice.bidder}'s {money(choice.leveled_total)}. "
+                      f"Ask {o.bidder} which total it stands behind before deciding"))
+    a = alt(choice)
+    if a is not None:
+        rival = next((o for o in ranked if o is not choice and not o.blocking and o.leveled_total < a), None)
+        if rival:
+            b = by_name[choice.bidder]
+            out.append(_s(f"Not settled: {choice.bidder}'s line items add to {money(b.line_items_sum)} but its stated total is {money(b.base_total)}. "
+                          f"At its line items {choice.bidder} levels at {money(a)}, above {rival.bidder}'s {money(rival.leveled_total)}. "
+                          f"Ask {choice.bidder} which total it stands behind before deciding"))
+    return out
 
 
 def _drafts(package, leveling, compliance, rec, order_note, today) -> list[OutboxDraft]:

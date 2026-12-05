@@ -102,7 +102,8 @@ def test_recommends_lowest_leveled_bid_without_blocking_issues(review):
     assert blocked["C"] and "revise and resubmit" in blocked["C"][0].lower()
     assert any("2.3.2" in b for b in blocked["E"])  # fixed-mount MCCB feeders vs drawout power breakers
     assert any("chance of arriving after" in b for b in blocked["E"])
-    assert not blocked["A"] and not blocked["B"] and not blocked["D"]
+    assert any("before the planned award" in b for b in blocked["B"])  # B's price lapses on 2026-12-18
+    assert not blocked["A"] and not blocked["D"]
 
 
 def test_explains_the_bids_it_passed_over(review):
@@ -132,3 +133,17 @@ def test_write_ui_fixture(review):
     out = ROOT / "out" / "fixtures"
     out.mkdir(parents=True, exist_ok=True)
     (out / "alpha_review_stub.json").write_text(review.model_dump_json(indent=2))
+
+
+def test_a_slip_that_could_change_the_winner_goes_to_a_person():
+    """Beta's case: P is lowest at its stated total, but R's line items, if right, would put R ahead."""
+    from plumb.schemas import LeveledBid, OptionAssessment
+
+    p = OptionAssessment(bidder="P", leveled_total=412500, paper_total=412500)
+    r = OptionAssessment(bidder="R", leveled_total=412750, paper_total=410000)
+    bids = {"P": LeveledBid(bidder="P", doc_id="p", base_total=412500, leveled_total=412500),
+            "R": LeveledBid(bidder="R", doc_id="r", base_total=410000, line_items_sum=405000, leveled_total=412750,
+                            arithmetic_flag="Line items add up to $405,000 but the stated total is $410,000.")}
+    qs = conductor._ranking_questions(p, [p, r], bids)
+    assert len(qs) == 1 and "$407,750" in qs[0] and "Ask R" in qs[0]
+    assert conductor._ranking_questions(r, [r, p], bids) == []  # a slip that only makes the chosen bid cheaper changes nothing

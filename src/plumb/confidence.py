@@ -61,7 +61,7 @@ def _calibration() -> dict | None:
 
 
 def calibrate(raw: float) -> float:
-    """Platt scaling fitted by `plumb bench calibrate`; the identity until a fit exists."""
+    """Platt scaling fitted by `plumb bench --fit`; the identity until a fit exists."""
     p = _calibration()
     if not p:
         return raw

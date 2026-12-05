@@ -1,0 +1,44 @@
+activity_id,activity_name,start,finish,predecessors,equipment_tag,wbs,original_duration_days,total_float_days,constraint,activity_status
+PRC-1000,BP-26-01 LV switchgear - RFQ issued,2026-11-02,2026-11-02,,SWGR-1A; SWGR-1B,ALPHA.PROC,0,75,Start On or After 2026-11-02,Completed
+PRC-1010,BP-26-01 LV switchgear - bids received,2026-11-20,2026-11-20,PRC-1000,SWGR-1A; SWGR-1B,ALPHA.PROC,0,61,Start On or After 2026-11-20,Completed
+PRC-1020,BP-26-01 bid leveling & award recommendation,2026-11-23,2026-12-18,PRC-1010,SWGR-1A; SWGR-1B,ALPHA.PROC,20,61,,In Progress
+PRC-1030,BP-26-01 award - LV switchgear SWGR-1A/1B,2027-01-15,2027-01-15,PRC-1020,SWGR-1A; SWGR-1B,ALPHA.PROC,0,41,Start On or After 2027-01-15,Not Started
+PRC-1040,BP-26-01 purchase order issued (order-by date),2027-01-15,2027-01-15,PRC-1030,SWGR-1A; SWGR-1B,ALPHA.PROC,0,41,Finish On or Before 2027-03-15,Not Started
+DEL-2000,CH-1..3 air-cooled chillers delivered to site (ROJ),2027-06-01,2027-06-01,,CH-1..3,ALPHA.DEL,0,173,Start On or After 2027-06-01,Not Started
+DEL-2010,UPS-1A delivered to site (ROJ),2027-10-01,2027-10-01,,UPS-1A,ALPHA.DEL,0,95,Start On or After 2027-10-01,Not Started
+DEL-2020,TX-1A unit substation transformer delivered (ROJ),2027-11-15,2027-11-15,,TX-1A,ALPHA.DEL,0,61,Start On or After 2027-11-15,Not Started
+DEL-2030,MVS-1 15 kV switchgear delivered (ROJ),2027-12-01,2027-12-01,,MVS-1,ALPHA.DEL,0,40,Start On or After 2027-12-01,Not Started
+DEL-2040,BD-1 4000 A busway delivered (ROJ),2027-12-01,2027-12-01,,BD-1,ALPHA.DEL,0,54,Start On or After 2027-12-01,Not Started
+DEL-2050,GEN-1..4 generators delivered (ROJ),2027-12-15,2027-12-15,,GEN-1..4,ALPHA.DEL,0,44,Start On or After 2027-12-15,Not Started
+DEL-2060,SWGR-1A LV switchgear delivered (ROJ),2028-01-10,2028-01-10,PRC-1040,SWGR-1A,ALPHA.DEL,0,14,Start On or After 2028-01-10,Not Started
+DEL-2070,TX-1B unit substation transformer delivered (ROJ),2028-01-31,2028-01-31,,TX-1B,ALPHA.DEL,0,29,Start On or After 2028-01-31,Not Started
+DEL-2080,SWGR-1B LV switchgear delivered (ROJ),2028-02-07,2028-02-07,PRC-1040,SWGR-1B,ALPHA.DEL,0,17,Start On or After 2028-02-07,Not Started
+MEC-3000,Set CH-1..3 chillers on roof (crane pick),2027-06-02,2027-06-08,DEL-2000,CH-1..3,ALPHA.MECH,5,173,,Not Started
+MEC-3010,CH-1..3 chilled water piping & power connections,2027-06-09,2027-08-03,MEC-3000,CH-1..3,ALPHA.MECH,40,173,,Not Started
+ELE-4000,Set UPS-1A modules & battery cabinets,2027-10-04,2027-10-15,DEL-2010,UPS-1A,ALPHA.ELEC.DH1,10,95,,Not Started
+ELE-4010,UPS-1A cabling & terminations,2027-10-18,2027-11-12,ELE-4000,UPS-1A,ALPHA.ELEC.DH1,20,95,,Not Started
+ELE-4100,Set TX-1A unit substation transformer,2027-11-16,2027-11-18,DEL-2020,TX-1A,ALPHA.ELEC.DH1,3,61,,Not Started
+ELE-4110,TX-1A terminations & testing,2027-11-19,2027-12-02,ELE-4100,TX-1A,ALPHA.ELEC.DH1,10,61,,Not Started
+ELE-4200,Set MVS-1 15 kV switchgear,2027-12-02,2027-12-08,DEL-2030,MVS-1,ALPHA.ELEC.MV,5,40,,Not Started
+ELE-4210,MVS-1 terminations & NETA acceptance testing,2027-12-09,2027-12-29,ELE-4200,MVS-1,ALPHA.ELEC.MV,15,40,,Not Started
+ELE-4220,Utility energizes 15 kV service - MVS-1 energized,2027-12-30,2027-12-31,ELE-4210,MVS-1,ALPHA.ELEC.MV,2,40,,Not Started
+ELE-4300,Set SWGR-1A (rig & set by EC),2028-01-11,2028-01-17,DEL-2060,SWGR-1A,ALPHA.ELEC.DH1,5,14,,Not Started
+ELE-4310,SWGR-1A splices / terminations / NETA acceptance testing,2028-01-18,2028-02-07,ELE-4300,SWGR-1A,ALPHA.ELEC.DH1,15,14,,Not Started
+ELE-4400,Install BD-1 busway TX-1A to SWGR-1A,2028-01-18,2028-01-27,DEL-2040; ELE-4100; ELE-4300,BD-1,ALPHA.ELEC.DH1,8,21,,Not Started
+ELE-4500,Energize TX-1A / SWGR-1A - Data Hall 1 normal power,2028-02-08,2028-02-10,ELE-4110; ELE-4220; ELE-4310; ELE-4400,SWGR-1A; TX-1A; BD-1,ALPHA.ELEC.DH1,3,14,,Not Started
+MS-9000,Data Hall 1 energized (permanent power),2028-02-10,2028-02-10,ELE-4500,,ALPHA.MS,0,14,Finish On or Before 2028-03-01,Not Started
+ELE-4600,Set GEN-1..4 generators & sub-base fuel tanks,2027-12-16,2027-12-29,DEL-2050,GEN-1..4,ALPHA.ELEC.GEN,10,44,,Not Started
+ELE-4610,GEN-1..4 cabling & paralleling switchgear connections,2027-12-30,2028-01-26,ELE-4600,GEN-1..4,ALPHA.ELEC.GEN,20,44,,Not Started
+CX-6000,GEN-1..4 load bank testing,2028-01-27,2028-02-07,ELE-4610,GEN-1..4,ALPHA.CX,8,44,,Not Started
+ELE-5000,Set TX-1B unit substation transformer,2028-02-01,2028-02-03,DEL-2070,TX-1B,ALPHA.ELEC.DH2,3,29,,Not Started
+ELE-5010,TX-1B terminations & testing,2028-02-04,2028-02-17,ELE-5000,TX-1B,ALPHA.ELEC.DH2,10,29,,Not Started
+ELE-5100,Set SWGR-1B (rig & set by EC),2028-02-08,2028-02-14,DEL-2080,SWGR-1B,ALPHA.ELEC.DH2,5,17,,Not Started
+ELE-5110,SWGR-1B splices / terminations / NETA acceptance testing,2028-02-15,2028-03-06,ELE-5100,SWGR-1B,ALPHA.ELEC.DH2,15,17,,Not Started
+ELE-5200,Energize TX-1B / SWGR-1B - Data Hall 2 normal power,2028-03-07,2028-03-09,ELE-5010; ELE-5110; ELE-4220,SWGR-1B; TX-1B,ALPHA.ELEC.DH2,3,17,,Not Started
+MS-9010,Data Hall 2 energized (permanent power),2028-03-09,2028-03-09,ELE-5200,,ALPHA.MS,0,17,Finish On or Before 2028-04-03,Not Started
+CX-6100,UPS-1A start-up & battery discharge test,2028-02-11,2028-02-24,ELE-4010; MS-9000,UPS-1A,ALPHA.CX,10,31,,Not Started
+CX-6200,CH-1..3 chiller start-up,2028-02-11,2028-02-17,MEC-3010; MS-9000,CH-1..3,ALPHA.CX,5,36,,Not Started
+CX-6300,Level 5 integrated systems test - Data Hall 1,2028-02-25,2028-03-16,CX-6000; CX-6100; CX-6200,,ALPHA.CX,15,31,,Not Started
+MS-9100,Data Hall 1 ready for service (IST complete),2028-03-16,2028-03-16,CX-6300,,ALPHA.MS,0,31,Finish On or Before 2028-04-28,Not Started
+CX-6400,Level 5 integrated systems test - Data Hall 2,2028-03-17,2028-04-06,MS-9010; MS-9100,,ALPHA.CX,15,61,,Not Started
+MS-9200,Substantial completion,2028-04-06,2028-04-06,CX-6400,,ALPHA.MS,0,61,Finish On or Before 2028-06-30,Not Started

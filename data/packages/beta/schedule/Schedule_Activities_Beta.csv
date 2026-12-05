@@ -1,0 +1,25 @@
+activity_id,activity_name,start,finish,predecessors,equipment_tag,wbs,original_duration_days,total_float_days,constraint,activity_status
+PRC-B100,BP-26-07 switchboards - RFQ issued,2026-11-09,2026-11-09,,SWBD-1; SWBD-2,BETA.PROC,0,57,Start On or After 2026-11-09,Completed
+PRC-B110,BP-26-07 switchboards - offers received,2026-11-27,2026-11-27,PRC-B100,SWBD-1; SWBD-2,BETA.PROC,0,43,Start On or After 2026-11-27,Completed
+PRC-B120,BP-26-07 techno-commercial evaluation,2026-11-30,2026-12-18,PRC-B110,SWBD-1; SWBD-2,BETA.PROC,15,43,,In Progress
+PRC-B130,BP-26-07 award - switchboards SWBD-1/2,2027-01-08,2027-01-08,PRC-B120,SWBD-1; SWBD-2,BETA.PROC,0,28,Start On or After 2027-01-08,Not Started
+PRC-B140,BP-26-07 purchase order issued (order-by date),2027-01-08,2027-01-08,PRC-B130,SWBD-1; SWBD-2,BETA.PROC,0,28,Finish On or Before 2027-02-17,Not Started
+DEL-B200,TR-1 2500 kVA transformer delivered (ROJ),2027-07-15,2027-07-15,,TR-1,BETA.DEL,0,64,Start On or After 2027-07-15,Not Started
+DEL-B210,TR-2 1600 kVA transformer delivered (ROJ),2027-08-02,2027-08-02,,TR-2,BETA.DEL,0,52,Start On or After 2027-08-02,Not Started
+DEL-B220,DG-1/DG-2 diesel generator sets delivered (ROJ),2027-08-16,2027-08-16,,DG-1..2,BETA.DEL,0,62,Start On or After 2027-08-16,Not Started
+DEL-B230,UPS-1 delivered (ROJ),2027-09-01,2027-09-01,,UPS-1,BETA.DEL,0,57,Start On or After 2027-09-01,Not Started
+DEL-B240,SWBD-1 switchboard delivered (ROJ),2027-09-15,2027-09-15,PRC-B140,SWBD-1,BETA.DEL,0,15,Start On or After 2027-09-15,Not Started
+DEL-B250,SWBD-2 switchboard delivered (ROJ),2027-10-01,2027-10-01,PRC-B140,SWBD-2,BETA.DEL,0,5,Start On or After 2027-10-01,Not Started
+ELE-B300,Position TR-1 on plinth,2027-07-16,2027-07-19,DEL-B200,TR-1,BETA.ELEC,2,64,,Not Started
+ELE-B310,Position TR-2 on plinth,2027-08-03,2027-08-04,DEL-B210,TR-2,BETA.ELEC,2,52,,Not Started
+ELE-B320,TR-1 / TR-2 terminations & testing,2027-08-05,2027-08-16,ELE-B300; ELE-B310,TR-1; TR-2,BETA.ELEC,8,52,,Not Started
+ELE-B400,Position DG-1/DG-2 with exhaust & fuel connections,2027-08-17,2027-09-06,DEL-B220,DG-1..2,BETA.ELEC,15,62,,Not Started
+ELE-B500,Install UPS-1 & battery cabinets,2027-09-02,2027-09-13,DEL-B230,UPS-1,BETA.ELEC,8,57,,Not Started
+ELE-B600,Position SWBD-1 (unload & shift by EC),2027-09-16,2027-09-20,DEL-B240,SWBD-1,BETA.ELEC,3,15,,Not Started
+ELE-B610,SWBD-1 cabling / termination / field testing,2027-09-21,2027-10-06,ELE-B600,SWBD-1,BETA.ELEC,12,15,,Not Started
+ELE-B700,Position SWBD-2 (unload & shift by EC),2027-10-04,2027-10-06,DEL-B250,SWBD-2,BETA.ELEC,3,5,,Not Started
+ELE-B710,SWBD-2 cabling / termination / field testing,2027-10-07,2027-10-20,ELE-B700,SWBD-2,BETA.ELEC,10,5,,Not Started
+ELE-B800,Energize SWBD-1 & SWBD-2 - LV distribution,2027-10-21,2027-10-25,ELE-B320; ELE-B610; ELE-B710,SWBD-1; SWBD-2,BETA.ELEC,3,5,,Not Started
+MS-B900,LV distribution energized,2027-10-25,2027-10-25,ELE-B800,,BETA.MS,0,5,Finish On or Before 2027-11-01,Not Started
+CX-B910,DG load bank & UPS integrated testing,2027-10-26,2027-11-08,MS-B900; ELE-B400; ELE-B500,DG-1..2; UPS-1,BETA.CX,10,27,,Not Started
+MS-B950,Ready for service - Project Beta,2027-11-08,2027-11-08,CX-B910,,BETA.MS,0,27,Finish On or Before 2027-12-15,Not Started

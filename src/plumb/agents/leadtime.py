@@ -28,6 +28,8 @@ Z10, Z25 = 1.2816, 0.6745
 # most specific first: "15 kV metal-clad switchgear" must not land in low-voltage switchgear
 _ALIASES: list[tuple[str, tuple[str, ...]]] = [
     ("mv_switchgear", ("medium voltage switchgear", "mv switchgear", "metal-clad", "metal clad", "15 kv", "5 kv", "13.8 kv", "mvs")),
+    ("pad_mount_transformer", ("pad mount", "pad-mount", "padmount", "pad mounted", "pad-mounted")),
+    ("power_transformer", ("power transformer", "gsu", "step-up transformer", "step up transformer", "mva transformer", "69 kv", "115 kv", "138 kv", "230 kv")),
     ("unit_substation_transformer", ("unit substation", "substation transformer", "unit sub", "kva transformer", "transformer")),
     ("lv_switchgear", ("low voltage switchgear", "low-voltage switchgear", "lv switchgear", "480 v switchgear", "swgr", "switchgear")),
     ("switchboard", ("switchboard", "swbd")),
@@ -38,6 +40,8 @@ _ALIASES: list[tuple[str, tuple[str, ...]]] = [
     ("panelboard", ("panelboard", "panel board")),
     ("ats", ("transfer switch", "ats")),
     ("mcc", ("motor control center", "mcc")),
+    ("crah", ("crah", "computer room air handler")),
+    ("crac", ("crac", "computer room air conditioner")),
 ]
 
 

@@ -1,0 +1,1821 @@
+# Public reference lead times for long-lead electrical and mechanical equipment on US data-center projects.
+# Compiled 2026-12-05. Readable version with links: docs/sources/lead_times.md
+#
+# Conventions
+# - ranges: figures with both ends stated (or one stated value, low_weeks == high_weeks). Every value is a
+#   number. plumb.agents.leadtime reads only these, as P10-P90 references.
+# - other_figures: checked figures that are NOT used for forecasting because they are one-sided
+#   ("exceed 52 weeks", "up to four years"), secondary, weak, superseded, or outside the category's
+#   data-center scope. A bound the source does not give is null; it is never filled in. why_not_used says why.
+# - kind: range (source states low and high) | span (low/high are the shortest and longest rows of one
+#   source table, rows listed in scope) | point (one typical value) | average (a reported mean) |
+#   lower_bound / upper_bound (one-sided figures, other_figures only).
+# - Months and years are converted only where the source uses them: weeks = months x 4.345 (years x 12 first),
+#   rounded to 1 decimal. The quote keeps the original wording.
+# - as_of: the period the figure describes. A quarter or year becomes its last month (Q2 2025 -> 2025-06,
+#   2024 -> 2024-12); with no stated period, the publication month.
+# - quote: verbatim, at most 25 words. " | " joins adjacent table cells or chart labels.
+# - quality: strong (government, benchmarking data product, manufacturer schedule, McKinsey buyer survey) |
+#   moderate (contractor, consultant or distributor tracker; trade-press quote from a developer) |
+#   weak (vendor marketing, recruiting blog, conference-panel remark, or a figure far from every other source).
+# - verified: true means the page was fetched on 2026-12-05 and the number was seen on it.
+#   how_verified notes figures read from charts, images or PDF tables.
+
+meta:
+  compiled: "2026-12-05"
+  region: "United States / North America"
+  months_to_weeks: 4.345
+  docs: "docs/sources/lead_times.md"
+
+categories:
+
+  lv_switchgear:
+    status: ok
+    ranges:
+      - low_weeks: 50
+        high_weeks: 50
+        kind: average
+        as_of: "2026-11"
+        basis: "made-to-order average lead time; based on release to manufacturing"
+        scope: "Square D LVDO (low-voltage drawout switchgear), made-to-order sections A, B, C and D (all 50 weeks)"
+        quality: strong
+        source:
+          publisher: "Schneider Electric (Square D)"
+          title: "Lead Time Guide - For November 2026 (Published 11/03/26)"
+          url: "https://download.schneider-electric.com/files?p_Doc_Ref=Monthly_Lead&p_enDocType=Brochure&p_File_Name=Monthly+Lead+Times.pdf"
+          published: "2026-11-03"
+          quote: "LVDO Made to Stock Made to Order - Avg LT | A N/A 50 Weeks"
+          verified: true
+          how_verified: "PDF table text, page with Switchboards/LVDO; the guide is overwritten every month"
+      - low_weeks: 40
+        high_weeks: 40
+        kind: point
+        as_of: "2026-03"
+        basis: "not stated"
+        scope: "LVS (Low Voltage Switchgear) 3,200-4,000 A, Americas; Q1 2026 value marked (e) estimated"
+        quality: moderate
+        source:
+          publisher: "Linesight"
+          title: "Industry trends and supply chain dynamics 2026: Americas - Supply chain"
+          url: "https://insights.linesight.com/cmi-2026-june/industry-trends-and-supply-chain-dynamics-2026-americas/supply-chain"
+          published: "2026-06"
+          quote: "LVS 3,200 - 4,000A | Q1 2026 (e) | 40 | Lead time in weeks"
+          verified: true
+          how_verified: "chart data of the embedded Infogram 'Supply Chain - 2026 H1 - Lead time - Americas' (https://e.infogram.com/_/kCdHhYzhD8lomMmF1Zdw)"
+    other_figures:
+      - low_weeks: 35
+        high_weeks: null
+        kind: lower_bound
+        as_of: "2026-03"
+        basis: "engineered-to-order lead times (exhibit footnote); value is the 'Best' (shortest) reported"
+        scope: "LV switchgear, North America, reported by hyperscaler and colocation buyers"
+        quality: strong
+        why_not_used: "one-sided: only the best case is labelled; median and worst are not printed"
+        source:
+          publisher: "McKinsey & Company"
+          title: "The $7 trillion data center build-out: How industrials can capture their share"
+          url: "https://www.mckinsey.com/industries/technology-media-and-telecommunications/our-insights/the-7-trillion-dollar-data-center-build-out-how-industrials-can-capture-their-share"
+          published: "2026-03-27"
+          quote: "Reported lead times for selected data center power equipment in North America, weeks | Low-voltage (LV) switchgear | ▼ 35"
+          verified: true
+          how_verified: "read from the Exhibit 1 image"
+      - low_weeks: 52
+        high_weeks: null
+        kind: lower_bound
+        as_of: "2026-11"
+        basis: "not stated"
+        scope: "medium- and low-voltage switchgear"
+        quality: moderate
+        why_not_used: "one-sided (exceeds 52 weeks)"
+        source:
+          publisher: "Skanska USA"
+          title: "Fall 2026 Construction Market Trends - Supply chain"
+          url: "https://interactive.usa.skanska.com/fall-2026-construction-market-trends/supply-chain"
+          published: "2026-11-10"
+          quote: "Lead times for electrical gear increased over the past quarter, specifically for medium- and low-voltage switchgear, which now exceed 52 weeks."
+          verified: true
+      - low_weeks: 45
+        high_weeks: 45
+        kind: average
+        as_of: "2026-11"
+        basis: "made-to-order average lead time; based on release to manufacturing"
+        scope: "Square D LVDO OEM semi-assembled (A8, B8)"
+        quality: strong
+        why_not_used: "semi-assembled kits for OEM panel builders, not complete lineups"
+        source:
+          publisher: "Schneider Electric (Square D)"
+          title: "Lead Time Guide - For November 2026 (Published 11/03/26)"
+          url: "https://download.schneider-electric.com/files?p_Doc_Ref=Monthly_Lead&p_enDocType=Brochure&p_File_Name=Monthly+Lead+Times.pdf"
+          published: "2026-11-03"
+          quote: "LVDO Made to Stock Made to Order - Avg LT | OEM Semi-Assembled (A8, B8) N/A 45 Weeks"
+          verified: true
+    notes: "LV switchgear here means UL 1558 low-voltage drawout gear (the 480 V main and distribution lineups); UL 891 switchboards are under switchboard. Schneider describes LVDO as its low-voltage drawout switchgear (se.com blog, 2022-11-03). Linesight says standardized LV and MV switchgear, UPS, STS and PDUs are 'trending towards the low-30-week to 40-week range by 2026' (no exact figure, so not listed). Only two two-sided figures exist, both single values, so the published spread is understated. Drivers: data-center demand for engineered-to-order gear; Skanska expects electrical gear prices to rise more than 10 percent in 2026 on strong demand and metal prices."
+
+  mv_switchgear:
+    status: ok
+    ranges:
+      - low_weeks: 52
+        high_weeks: 80
+        kind: range
+        as_of: "2026-11"
+        basis: "weeks from order; ranges from 2026 manufacturer slot reservations and TCG procurement data"
+        scope: "standard MV switchgear (5-27 kV metal-enclosed and metal-clad)"
+        quality: moderate
+        source:
+          publisher: "Terrapin Construction Group"
+          title: "Switchgear, Transformer, and Generator Lead Times in 2026"
+          url: "https://terrapincg.com/news/switchgear-transformer-generator-lead-times-2026"
+          published: "2026-06-10"
+          quote: "Standard medium-voltage switchgear lead times in 2026 run 52 to 80 weeks depending on manufacturer, voltage class, and configuration."
+          verified: true
+          how_verified: "page says 'Updated November 2026' (dateModified 2026-11-06)"
+      - low_weeks: 42
+        high_weeks: 42
+        kind: point
+        as_of: "2026-03"
+        basis: "not stated"
+        scope: "MVS (Medium Voltage Switchgear) 1,000-2,000 A, Americas; Q1 2026 value marked (e) estimated"
+        quality: moderate
+        source:
+          publisher: "Linesight"
+          title: "Industry trends and supply chain dynamics 2026: Americas - Supply chain"
+          url: "https://insights.linesight.com/cmi-2026-june/industry-trends-and-supply-chain-dynamics-2026-americas/supply-chain"
+          published: "2026-06"
+          quote: "MVS 1,000 - 2,000A | Q1 2026 (e) | 42 | Lead time in weeks"
+          verified: true
+          how_verified: "chart data of the embedded Infogram (https://e.infogram.com/_/kCdHhYzhD8lomMmF1Zdw)"
+      - low_weeks: 44
+        high_weeks: 44
+        kind: average
+        as_of: "2025-06"
+        basis: "weeks ARO (chart axis 'Weeks ARO')"
+        scope: "utility T&D 'Switchgear' class, voltage not specified; Q2 2025 (chart label 44.4, Q1 2025 47.0)"
+        quality: strong
+        source:
+          publisher: "Wood Mackenzie (with American Clean Power)"
+          title: "Making the connection: Meeting the electric T&D supply chain challenge - Executive Summary"
+          url: "https://www.powermag.com/wp-content/uploads/2026/01/making-the-connection-executive-summary-september-2025.pdf"
+          published: "2025-09"
+          quote: "all recorded steady increases in Q2, while switchgear edged down to an average of 44 weeks."
+          verified: true
+          how_verified: "PDF page 5 commentary and chart (Source: Wood Mackenzie Supply Chain's Lead Time Benchmarking Product)"
+      - low_weeks: 20
+        high_weeks: 50
+        kind: range
+        as_of: "2026-11"
+        basis: "made-to-order average lead time; based on release to manufacturing"
+        scope: "Square D SureSeT MV metal-clad switchgear"
+        quality: strong
+        source:
+          publisher: "Schneider Electric (Square D)"
+          title: "Lead Time Guide - For November 2026 (Published 11/03/26)"
+          url: "https://download.schneider-electric.com/files?p_Doc_Ref=Monthly_Lead&p_enDocType=Brochure&p_File_Name=Monthly+Lead+Times.pdf"
+          published: "2026-11-03"
+          quote: "Medium Voltage System Made to Order - Avg LT | PSMVE | SURESET 20 - 50 Weeks"
+          verified: true
+      - low_weeks: 40
+        high_weeks: 60
+        kind: range
+        open_ended_high: true
+        as_of: "2026-04"
+        basis: "not stated"
+        scope: "MV switchgear for data centers (developer: Hut 8 director of EPC)"
+        quality: moderate
+        source:
+          publisher: "Construction Dive"
+          title: "What's stalling data center projects? Public opposition and power access lead delays."
+          url: "https://www.constructiondive.com/news/data-center-project-cancellations-power-public-pushback/818157/"
+          published: "2026-04-22"
+          quote: "Switchgear, transformers and generators are all running extended lead times, with medium voltage switchgear often at 40 to 60-plus weeks"
+          verified: true
+      - low_weeks: 54
+        high_weeks: 80
+        kind: range
+        as_of: "2026-03"
+        basis: "engineered-to-order lead times (exhibit footnote); low = 'Best' in Exhibit 1, high = 'can now reach' in the text"
+        scope: "MV switchgear, North America, reported by hyperscaler and colocation buyers"
+        quality: strong
+        source:
+          publisher: "McKinsey & Company"
+          title: "The $7 trillion data center build-out: How industrials can capture their share"
+          url: "https://www.mckinsey.com/industries/technology-media-and-telecommunications/our-insights/the-7-trillion-dollar-data-center-build-out-how-industrials-can-capture-their-share"
+          published: "2026-03-27"
+          quote: "Lead times in North America for critical equipment such as medium-voltage switchgear and transformers can now reach 80 weeks and 50 weeks, respectively"
+          quote_2: "Reported lead times for selected data center power equipment in North America, weeks | MV switchgear | ▼ 54"
+          verified: true
+          how_verified: "text checked in the live page; low end read from the Exhibit 1 image"
+      - low_weeks: 60
+        high_weeks: 100
+        kind: range
+        as_of: "2026-08"
+        basis: "not stated"
+        scope: "switchgear, voltage class not stated (same sentence covers pad-mounted transformers)"
+        quality: moderate
+        source:
+          publisher: "Skanska USA"
+          title: "Summer 2026 Construction Market Trends"
+          url: "https://interactive.usa.skanska.com/2026-summer-construction-market-trends/page-3"
+          published: "2026-08-11"
+          quote: "Switchgear and pad-mounted, liquid-filled transformers are currently running between 60–100 weeks."
+          verified: true
+      - low_weeks: 52
+        high_weeks: 78
+        kind: range
+        as_of: "2026-07"
+        basis: "not stated"
+        scope: "distribution-class switchgear for AI-density data centers (distributor's view)"
+        quality: moderate
+        source:
+          publisher: "Turtle"
+          title: "The electrical infrastructure gap: What AI data center density demands from every project team"
+          url: "https://www.turtle.com/news-and-insights/the-electrical-infrastructure-gap-what-ai-data-center-density-demands-from-every-project-team/"
+          published: "2026-07-14"
+          quote: "For AI-density configurations, switchgear and transformers typically carry lead times of 52 to 78 weeks for distribution-class units."
+          verified: true
+    other_figures:
+      - low_weeks: 52
+        high_weeks: null
+        kind: lower_bound
+        as_of: "2026-11"
+        basis: "not stated"
+        scope: "medium- and low-voltage switchgear"
+        quality: moderate
+        why_not_used: "one-sided (exceeds 52 weeks); Skanska's latest report, consistent with its summer 60-100 weeks"
+        source:
+          publisher: "Skanska USA"
+          title: "Fall 2026 Construction Market Trends - Supply chain"
+          url: "https://interactive.usa.skanska.com/fall-2026-construction-market-trends/supply-chain"
+          published: "2026-11-10"
+          quote: "Lead times for electrical gear increased over the past quarter, specifically for medium- and low-voltage switchgear, which now exceed 52 weeks."
+          verified: true
+      - low_weeks: 96
+        high_weeks: 120
+        kind: range
+        as_of: "2026-11"
+        basis: "weeks from order"
+        scope: "customized or 38 kV / 69 kV switchgear"
+        quality: moderate
+        why_not_used: "outside typical data-center MV scope (customized or 38/69 kV)"
+        source:
+          publisher: "Terrapin Construction Group"
+          title: "Switchgear, Transformer, and Generator Lead Times in 2026"
+          url: "https://terrapincg.com/news/switchgear-transformer-generator-lead-times-2026"
+          published: "2026-06-10"
+          quote: "Customized or 38 kV / 69 kV applications can stretch to 96 to 120 weeks."
+          verified: true
+      - low_weeks: 15
+        high_weeks: 25
+        kind: range
+        as_of: "2026-11"
+        basis: "made-to-order average lead time; based on release to manufacturing"
+        scope: "Square D HVL and HVL/cc (MV load-interrupter switch gear)"
+        quality: strong
+        why_not_used: "load-interrupter switches, not the breaker lineups that set data-center schedules"
+        source:
+          publisher: "Schneider Electric (Square D)"
+          title: "Lead Time Guide - For November 2026 (Published 11/03/26)"
+          url: "https://download.schneider-electric.com/files?p_Doc_Ref=Monthly_Lead&p_enDocType=Brochure&p_File_Name=Monthly+Lead+Times.pdf"
+          published: "2026-11-03"
+          quote: "Medium Voltage System Made to Order - Avg LT | PSMVP | HVL 15 - 25 Weeks | HVLCC 15 - 25 Weeks"
+          verified: true
+      - low_weeks: 40
+        high_weeks: null
+        kind: lower_bound
+        as_of: "2026-11"
+        basis: "made-to-order average lead time; based on release to manufacturing"
+        scope: "Square D engineered MV products listed as CBGS0 (40), GHA (> 40) and MCLD (> 40)"
+        quality: strong
+        why_not_used: "one-sided (> 40 weeks); product codes are not defined in the guide"
+        source:
+          publisher: "Schneider Electric (Square D)"
+          title: "Lead Time Guide - For November 2026 (Published 11/03/26)"
+          url: "https://download.schneider-electric.com/files?p_Doc_Ref=Monthly_Lead&p_enDocType=Brochure&p_File_Name=Monthly+Lead+Times.pdf"
+          published: "2026-11-03"
+          quote: "PSMVE | CBGS0 40 Weeks | GHA > 40 Weeks | MCLD > 40 Weeks"
+          verified: true
+      - low_weeks: 52
+        high_weeks: 78
+        kind: range
+        as_of: "2026-03"
+        basis: "not stated ('current market conditions as of early 2026')"
+        scope: "MV switchgear, standard commercial/industrial"
+        quality: weak
+        why_not_used: "weak: estimating-software vendor blog with no data basis; region not stated"
+        source:
+          publisher: "Electronate"
+          title: "Switchgear Lead Times in 2026: What Every Estimator Must Build Into Their Bid"
+          url: "https://electronate.app/blog/switchgear-lead-times-2026-data-center-boom"
+          published: "2026-03-20"
+          quote: "Medium-voltage switchgear (standard commercial/industrial): 52–78 weeks"
+          verified: true
+      - low_weeks: 104.3
+        high_weeks: 156.4
+        kind: range
+        as_of: "2026-03"
+        basis: "not stated"
+        scope: "MV switchgear, data-center specification"
+        quality: weak
+        why_not_used: "weak and vague ('approaching'); 2-3 years converted as 24-36 months x 4.345"
+        source:
+          publisher: "Electronate"
+          title: "Switchgear Lead Times in 2026: What Every Estimator Must Build Into Their Bid"
+          url: "https://electronate.app/blog/switchgear-lead-times-2026-data-center-boom"
+          published: "2026-03-20"
+          quote: "Medium-voltage switchgear (data center specification): Approaching 2–3 years at peak demand manufacturers"
+          verified: true
+      - low_weeks: 52
+        high_weeks: 65
+        kind: range
+        as_of: "2026-06"
+        basis: "from order to delivery"
+        scope: "MV switchgear on data-center work"
+        quality: weak
+        why_not_used: "weak: recruiting-firm blog; the same table gives large generators 12-20 weeks, far below every other source"
+        source:
+          publisher: "iRecruit"
+          title: "How Data Center Construction Project Managers Manage Equipment Lead Times"
+          url: "https://www.irecruit.co/insights/how-data-center-construction-project-managers-manage-equipment-lead-times"
+          published: "2026-06-21"
+          quote: "In 2026, medium-voltage switchgear is taking 52 to 65 weeks from order to delivery"
+          verified: true
+      - low_weeks: 52.1
+        high_weeks: 78.2
+        kind: range
+        as_of: "2026-10"
+        basis: "not stated"
+        scope: "switchgear (voltage class not stated), data-center panel in Dallas"
+        quality: weak
+        why_not_used: "conference-panel remark; 12-18 months converted x 4.345"
+        source:
+          publisher: "Bisnow"
+          title: "AI Boom Keeps Data Center Supply Chains Stretched To The Breaking Point"
+          url: "https://www.bisnow.com/news/national/data-center-development/ai-boom-keeps-data-center-supply-chains-stretched-to-the-breaking-point"
+          published: "2026-10-25"
+          quote: "routinely carry lead times of 12 to 18 months, panelists said, as do switchgear, uninterruptible power supply, or UPS, systems"
+          verified: true
+      - low_weeks: 156.4
+        high_weeks: 260.7
+        kind: range
+        as_of: "2026-06"
+        basis: "not stated"
+        scope: "power transformers and switchgear (one statement)"
+        quality: weak
+        why_not_used: "for switchgear this is 2-5x every other source and gives no basis; 3-5 years converted as 36-60 months x 4.345"
+        source:
+          publisher: "RSM US"
+          title: "No end in sight: How the data center boom is reshaping the industrial ecosystem"
+          url: "https://rsmus.com/insights/industries/manufacturing/data-center-boom-reshaping-industrial-ecosystem.html"
+          published: "2026-06-26"
+          quote: "power transformers and switchgear facing lead times of three to five years"
+          verified: true
+    notes: "Bases differ: Terrapin = weeks from order; Wood Mackenzie = weeks ARO for utility T&D switchgear; Schneider = release to manufacturing (drawing approval before it, shipping after it); the rest do not say. Terrapin's table: 5/15 kV metal-enclosed 52-72, 15/27 kV metal-clad 60-80, 38 kV 78-104 weeks; it calls 2026 MV lead times 'roughly 2.5x pre-pandemic' and says slot reservations in preconstruction can take 8-16 weeks off. Wood Mackenzie's opinion piece (2025-10-15) repeats the 44-week Q2 2025 average. Drivers named by the sources: data-center and BESS load growth, grid modernization, electrification and reshoring (Terrapin); tariffs (Wood Mackenzie); demand and metal prices (Skanska)."
+
+  switchboard:
+    status: ok
+    ranges:
+      - low_weeks: 18
+        high_weeks: 34
+        kind: span
+        as_of: "2026-11"
+        basis: "made-to-order average lead time; based on release to manufacturing"
+        scope: "Square D switchboards, made-to-order classes A4 18, A 20, B 22, C 27, D 29, F 34 weeks"
+        quality: strong
+        source:
+          publisher: "Schneider Electric (Square D)"
+          title: "Lead Time Guide - For November 2026 (Published 11/03/26)"
+          url: "https://download.schneider-electric.com/files?p_Doc_Ref=Monthly_Lead&p_enDocType=Brochure&p_File_Name=Monthly+Lead+Times.pdf"
+          published: "2026-11-03"
+          quote: "Switchboards Made to Stock Made to Order - Avg LT | A4 N/A 18 Weeks | F N/A 34 Weeks"
+          verified: true
+    other_figures:
+      - low_weeks: 52
+        high_weeks: 52
+        kind: point
+        as_of: "2026-03"
+        basis: "not stated"
+        scope: "standard LV switchboards with MCCB incomers"
+        quality: weak
+        why_not_used: "weak: estimating-software vendor blog with no data basis; region not stated (re-quoted by Giga Energy, 2026-08-13)"
+        source:
+          publisher: "Electronate"
+          title: "Switchgear Lead Times in 2026: What Every Estimator Must Build Into Their Bid"
+          url: "https://electronate.app/blog/switchgear-lead-times-2026-data-center-boom"
+          published: "2026-03-20"
+          quote: "Standard switchboards (LV, MCCB incomers): 52 weeks from major OEMs"
+          verified: true
+      - low_weeks: 84
+        high_weeks: null
+        kind: lower_bound
+        as_of: "2026-03"
+        basis: "not stated"
+        scope: "power-circuit-breaker switchboards (ACB incomers)"
+        quality: weak
+        why_not_used: "one-sided (84+) and weak source"
+        source:
+          publisher: "Electronate"
+          title: "Switchgear Lead Times in 2026: What Every Estimator Must Build Into Their Bid"
+          url: "https://electronate.app/blog/switchgear-lead-times-2026-data-center-boom"
+          published: "2026-03-20"
+          quote: "Power circuit breaker switchboards (ACB incomers, large commercial/industrial): 84+ weeks"
+          verified: true
+    notes: "Thin evidence: one manufacturer publishes switchboard lead times. Its figures run from release to manufacturing, so add drawing approval and shipping. Contractor-side figures (Electronate's 52 and 84+ weeks) are much longer but come from a weak source."
+
+  unit_substation_transformer:
+    status: ok
+    ranges:
+      - low_weeks: 52
+        high_weeks: 52
+        kind: point
+        as_of: "2026-03"
+        basis: "not stated"
+        scope: "MV Tx (Medium Voltage Transformers) 2,000-3,000 kVA, Americas; construction type not stated, also listed under pad_mount_transformer"
+        quality: moderate
+        source:
+          publisher: "Linesight"
+          title: "Industry trends and supply chain dynamics 2026: Americas - Supply chain"
+          url: "https://insights.linesight.com/cmi-2026-june/industry-trends-and-supply-chain-dynamics-2026-americas/supply-chain"
+          published: "2026-06"
+          quote: "MV Tx 2,000 - 3,000kVA | Q1 2026 (e) | 52 | Lead time in weeks"
+          verified: true
+          how_verified: "chart data of the embedded Infogram (https://e.infogram.com/_/kCdHhYzhD8lomMmF1Zdw)"
+      - low_weeks: 39
+        high_weeks: 50
+        kind: range
+        as_of: "2026-03"
+        basis: "catalog lead times (exhibit footnote); low = 'Best' in Exhibit 1, high = 'can now reach' in the text"
+        scope: "3-phase medium-voltage transformer, North America, buyer-reported; construction type not stated, also listed under pad_mount_transformer"
+        quality: strong
+        source:
+          publisher: "McKinsey & Company"
+          title: "The $7 trillion data center build-out: How industrials can capture their share"
+          url: "https://www.mckinsey.com/industries/technology-media-and-telecommunications/our-insights/the-7-trillion-dollar-data-center-build-out-how-industrials-can-capture-their-share"
+          published: "2026-03-27"
+          quote: "Lead times in North America for critical equipment such as medium-voltage switchgear and transformers can now reach 80 weeks and 50 weeks, respectively"
+          quote_2: "Reported lead times for selected data center power equipment in North America, weeks | 3-phase medium-voltage (MV) transformer | ▼ 39"
+          verified: true
+          how_verified: "text checked in the live page; low end read from the Exhibit 1 image"
+    other_figures:
+      - low_weeks: 50
+        high_weeks: null
+        kind: lower_bound
+        as_of: "2026-01"
+        basis: "build-to-order"
+        scope: "dry-type transformers, build-to-order"
+        quality: weak
+        why_not_used: "vendor marketing; upper end not numeric ('well over a year'); the same page offers 10-12 week custom builds"
+        source:
+          publisher: "ELSCO Transformers"
+          title: "Average Lead Times of Dry Type Transformers in 2026"
+          url: "https://elscotransformers.com/blog/average-lead-times-of-dry-type-transformers/"
+          published: "2026-01-13"
+          quote: "the build to order option can come with long lead times, ranging from 50 weeks to well over a year"
+          verified: true
+      - low_weeks: 20
+        high_weeks: 32
+        kind: range
+        as_of: "2026-11"
+        basis: "weeks from order"
+        scope: "dry-type 0-2 MVA, 480 V to 208 V"
+        quality: moderate
+        why_not_used: "low-voltage distribution transformers, not MV unit substations"
+        source:
+          publisher: "Terrapin Construction Group"
+          title: "Switchgear, Transformer, and Generator Lead Times in 2026"
+          url: "https://terrapincg.com/news/switchgear-transformer-generator-lead-times-2026"
+          published: "2026-06-10"
+          quote: "Dry-type 0–2 MVA (480 V to 208 V) | 20–32 weeks | Indoor installation typical"
+          verified: true
+    notes: "No public source reports lead times for 'unit substation transformers' by that name. Both ranges are three-phase MV transformer figures of data-center size that do not say whether the unit is a pad-mount or a unit-substation design, so treat them as proxies. Terrapin's 'substation' rows (5-50 MVA) are primary-substation class and sit under power_transformer. Drivers: grain-oriented electrical steel (GOES) and copper supply (Terrapin calls domestic GOES 'the underlying constraint'); Wood Mackenzie reported electrical steel prices up more than 20% in recent months (2025-10)."
+
+  pad_mount_transformer:
+    status: ok
+    ranges:
+      - low_weeks: 40
+        high_weeks: 65
+        kind: range
+        as_of: "2026-11"
+        basis: "weeks from order"
+        scope: "pad-mount distribution transformers up to 5 MVA (15 kV / 12.5 kV to 480 V)"
+        quality: moderate
+        source:
+          publisher: "Terrapin Construction Group"
+          title: "Switchgear, Transformer, and Generator Lead Times in 2026"
+          url: "https://terrapincg.com/news/switchgear-transformer-generator-lead-times-2026"
+          published: "2026-06-10"
+          quote: "Pad-mount distribution transformers (up to 5 MVA): 40 to 65 weeks."
+          verified: true
+      - low_weeks: 60
+        high_weeks: 85
+        kind: range
+        as_of: "2026-11"
+        basis: "not stated"
+        scope: "pad-mounted, liquid-filled transformers"
+        quality: moderate
+        source:
+          publisher: "Skanska USA"
+          title: "Fall 2026 Construction Market Trends - Supply chain"
+          url: "https://interactive.usa.skanska.com/fall-2026-construction-market-trends/supply-chain"
+          published: "2026-11-10"
+          quote: "Lead times for pad-mounted, liquid-filled transformers currently run between 60–85 weeks."
+          verified: true
+      - low_weeks: 46.4
+        high_weeks: 46.4
+        kind: average
+        as_of: "2025-06"
+        basis: "weeks ARO (chart axis 'Weeks ARO')"
+        scope: "pad-mount three-phase transformers (utility market), Q2 2025; Q1 2025 was 30.0"
+        quality: strong
+        source:
+          publisher: "Wood Mackenzie (with American Clean Power)"
+          title: "Making the connection: Meeting the electric T&D supply chain challenge - Executive Summary"
+          url: "https://www.powermag.com/wp-content/uploads/2026/01/making-the-connection-executive-summary-september-2025.pdf"
+          published: "2025-09"
+          quote: "Pad Mount 3 Phase Transformers | 2025 Q1 | 30.0 | 2025 Q2 | 46.4 | +16.4 | Weeks ARO"
+          verified: true
+          how_verified: "read from the bar labels of the PDF page 5 chart (rendered and checked)"
+      - low_weeks: 52
+        high_weeks: 78
+        kind: range
+        as_of: "2026-07"
+        basis: "not stated"
+        scope: "distribution-class transformers for AI-density data centers (distributor's view)"
+        quality: moderate
+        source:
+          publisher: "Turtle"
+          title: "The electrical infrastructure gap: What AI data center density demands from every project team"
+          url: "https://www.turtle.com/news-and-insights/the-electrical-infrastructure-gap-what-ai-data-center-density-demands-from-every-project-team/"
+          published: "2026-07-14"
+          quote: "For AI-density configurations, switchgear and transformers typically carry lead times of 52 to 78 weeks for distribution-class units."
+          verified: true
+      - low_weeks: 52
+        high_weeks: 52
+        kind: point
+        as_of: "2026-03"
+        basis: "not stated"
+        scope: "MV Tx 2,000-3,000 kVA, Americas; construction type not stated, also listed under unit_substation_transformer"
+        quality: moderate
+        source:
+          publisher: "Linesight"
+          title: "Industry trends and supply chain dynamics 2026: Americas - Supply chain"
+          url: "https://insights.linesight.com/cmi-2026-june/industry-trends-and-supply-chain-dynamics-2026-americas/supply-chain"
+          published: "2026-06"
+          quote: "MV Tx 2,000 - 3,000kVA | Q1 2026 (e) | 52 | Lead time in weeks"
+          verified: true
+          how_verified: "chart data of the embedded Infogram (https://e.infogram.com/_/kCdHhYzhD8lomMmF1Zdw)"
+      - low_weeks: 39
+        high_weeks: 50
+        kind: range
+        as_of: "2026-03"
+        basis: "catalog lead times (exhibit footnote); low = 'Best' in Exhibit 1, high = 'can now reach' in the text"
+        scope: "3-phase medium-voltage transformer, North America, buyer-reported; construction type not stated, also listed under unit_substation_transformer"
+        quality: strong
+        source:
+          publisher: "McKinsey & Company"
+          title: "The $7 trillion data center build-out: How industrials can capture their share"
+          url: "https://www.mckinsey.com/industries/technology-media-and-telecommunications/our-insights/the-7-trillion-dollar-data-center-build-out-how-industrials-can-capture-their-share"
+          published: "2026-03-27"
+          quote: "Lead times in North America for critical equipment such as medium-voltage switchgear and transformers can now reach 80 weeks and 50 weeks, respectively"
+          quote_2: "Reported lead times for selected data center power equipment in North America, weeks | 3-phase medium-voltage (MV) transformer | ▼ 39"
+          verified: true
+          how_verified: "text checked in the live page; low end read from the Exhibit 1 image"
+    other_figures:
+      - low_weeks: 40
+        high_weeks: null
+        kind: lower_bound
+        as_of: "2026-08"
+        basis: "not stated (EPC quotes heard by the author)"
+        scope: "three-phase pad-mount transformers for data centers"
+        quality: moderate
+        why_not_used: "one-sided (40-plus); transformer vendor's blog"
+        source:
+          publisher: "Giga Energy"
+          title: "The constraints that cause lead time delays for data centers"
+          url: "https://www.gigaenergy.com/blog/lead-time-delays-for-data-centers"
+          published: "2026-08-13"
+          quote: "The number I hear over and over is 40-plus weeks for the three-phase padmount transformers data center projects actually need."
+          verified: true
+      - low_weeks: 30
+        high_weeks: 30
+        kind: average
+        as_of: "2025-06"
+        basis: "not stated ('wait times')"
+        scope: "distribution transformers, all classes"
+        quality: strong
+        why_not_used: "blends single-phase pole-mount units with the three-phase units data centers buy (Giga Energy makes this point); Wood Mackenzie's own Q2 2025 chart shows 46.4 weeks for 3-phase pad-mount"
+        source:
+          publisher: "Congressional Research Service"
+          title: "Electricity Distribution Transformers: Supply, Tariffs, and Policy Options (R48933)"
+          url: "https://www.everycrsreport.com/files/2026-04-23_R48933_e69524fc8f52951a242ed35c91713fade25fe8ac.html"
+          published: "2026-04-23"
+          quote: "an industry consultancy estimated that wait times for distribution transformers had decreased to 30 weeks by the second quarter of 2025."
+          verified: true
+      - low_weeks: 52.1
+        high_weeks: 104.3
+        kind: range
+        as_of: "2024-12"
+        basis: "lead times for orders"
+        scope: "distribution transformers, 2024 (the most recent year of DOE's data)"
+        quality: strong
+        why_not_used: "superseded: describes 2024; 2025-2026 figures above are lower. One to two years converted as 12-24 months x 4.345"
+        source:
+          publisher: "U.S. Department of Energy"
+          title: "Transcript: Distribution Transformer Convening Webinar (March 5, 2026)"
+          url: "https://www.energy.gov/sites/default/files/2026-03/Distribution-Transformer-Convening-Webinar-Transcript.pdf"
+          published: "2026-03"
+          quote: "skyrocketed from three to six months in 2019 to an alarming one to two years or even longer in 2024"
+          verified: true
+      - low_weeks: 60
+        high_weeks: 100
+        kind: range
+        as_of: "2026-08"
+        basis: "not stated"
+        scope: "pad-mounted, liquid-filled transformers (same sentence covers switchgear)"
+        quality: moderate
+        why_not_used: "superseded by Skanska's fall 2026 report (60-85 weeks)"
+        source:
+          publisher: "Skanska USA"
+          title: "Summer 2026 Construction Market Trends"
+          url: "https://interactive.usa.skanska.com/2026-summer-construction-market-trends/page-3"
+          published: "2026-08-11"
+          quote: "Switchgear and pad-mounted, liquid-filled transformers are currently running between 60–100 weeks."
+          verified: true
+      - low_weeks: 60
+        high_weeks: null
+        kind: lower_bound
+        as_of: "2026-06"
+        basis: "not stated"
+        scope: "pad-mount transformers on data-center work"
+        quality: weak
+        why_not_used: "one-sided (60+) and weak source (recruiting-firm blog)"
+        source:
+          publisher: "iRecruit"
+          title: "How Data Center Construction Project Managers Manage Equipment Lead Times"
+          url: "https://www.irecruit.co/insights/how-data-center-construction-project-managers-manage-equipment-lead-times"
+          published: "2026-06-21"
+          quote: "Transformers (Pad-mount) | 60+ weeks | Utility yard/pad completion"
+          verified: true
+    notes: "Wood Mackenzie's Q2 2025 chart (weeks ARO): 3-phase pad-mount rose 30.0 to 46.4 in one quarter, 1-phase pad-mount 19.9 to 24.0. DOE's 2019 baseline for distribution transformers was three to six months, and a manufacturer on the DOE webinar (March 2026) said distribution-transformer lead times 'have normalized over the last several months' (no number). Drivers: GOES and copper supply, reliance on imports, tariffs, and utility plus data-center demand."
+
+  power_transformer:
+    status: ok
+    ranges:
+      - low_weeks: 128
+        high_weeks: 128
+        kind: average
+        as_of: "2025-06"
+        basis: "weeks ARO (chart axis 'Weeks ARO')"
+        scope: "power transformers (utility market), Q2 2025; Q1 2025 was 138.4"
+        quality: strong
+        source:
+          publisher: "Wood Mackenzie (with American Clean Power)"
+          title: "Making the connection: Meeting the electric T&D supply chain challenge - Executive Summary"
+          url: "https://www.powermag.com/wp-content/uploads/2026/01/making-the-connection-executive-summary-september-2025.pdf"
+          published: "2025-09"
+          quote: "Power transformer lead times eased in Q2 falling by 10 weeks to an average of 128 weeks."
+          verified: true
+      - low_weeks: 104.3
+        high_weeks: 156.4
+        kind: range
+        as_of: "2025-09"
+        basis: "not stated"
+        scope: "power transformers and GSUs; 2 to 3 years converted as 24-36 months x 4.345"
+        quality: strong
+        source:
+          publisher: "Wood Mackenzie (with American Clean Power)"
+          title: "Making the connection: Meeting the electric T&D supply chain challenge - Executive Summary"
+          url: "https://www.powermag.com/wp-content/uploads/2026/01/making-the-connection-executive-summary-september-2025.pdf"
+          published: "2025-09"
+          quote: "Power transformer and GSUs are seeing sustained lead times of 2 to 3 years."
+          verified: true
+      - low_weeks: 65
+        high_weeks: 95
+        kind: range
+        as_of: "2026-11"
+        basis: "weeks from order"
+        scope: "substation transformers 5-25 MVA"
+        quality: moderate
+        source:
+          publisher: "Terrapin Construction Group"
+          title: "Switchgear, Transformer, and Generator Lead Times in 2026"
+          url: "https://terrapincg.com/news/switchgear-transformer-generator-lead-times-2026"
+          published: "2026-06-10"
+          quote: "Substation 5–25 MVA | 65–95 weeks | Outdoor; lead times stretched dramatically since 2021"
+          verified: true
+      - low_weeks: 85
+        high_weeks: 110
+        kind: range
+        as_of: "2026-11"
+        basis: "weeks from order"
+        scope: "substation transformers 25-50 MVA"
+        quality: moderate
+        source:
+          publisher: "Terrapin Construction Group"
+          title: "Switchgear, Transformer, and Generator Lead Times in 2026"
+          url: "https://terrapincg.com/news/switchgear-transformer-generator-lead-times-2026"
+          published: "2026-06-10"
+          quote: "Substation 25–50 MVA | 85–110 weeks | Domestic US manufacturers fully booked through 2027"
+          verified: true
+      - low_weeks: 100
+        high_weeks: 150
+        kind: range
+        open_ended_high: true
+        as_of: "2026-11"
+        basis: "weeks from order"
+        scope: "GSU or auto-transformers above 50 MVA"
+        quality: moderate
+        source:
+          publisher: "Terrapin Construction Group"
+          title: "Switchgear, Transformer, and Generator Lead Times in 2026"
+          url: "https://terrapincg.com/news/switchgear-transformer-generator-lead-times-2026"
+          published: "2026-06-10"
+          quote: "Large generator step-up (GSU) or auto-transformers above 50 MVA: 100 to 150+ weeks."
+          verified: true
+      - low_weeks: 156.4
+        high_weeks: 208.6
+        kind: range
+        as_of: "2024-12"
+        basis: "not stated"
+        scope: "large transformers for substations and generators; three to four years converted as 36-48 months x 4.345"
+        quality: strong
+        source:
+          publisher: "U.S. Department of Energy"
+          title: "Transcript: Distribution Transformer Convening Webinar (March 5, 2026)"
+          url: "https://www.energy.gov/sites/default/files/2026-03/Distribution-Transformer-Convening-Webinar-Transcript.pdf"
+          published: "2026-03"
+          quote: "Large transformers for substations and generators have lead times growing from three to as much as four years."
+          verified: true
+          how_verified: "DOE speaker in the transcript; the preceding sentence dates the data to 2024"
+    other_figures:
+      - low_weeks: 143
+        high_weeks: 143
+        kind: average
+        as_of: "2025-06"
+        basis: "weeks ARO (chart axis 'Weeks ARO')"
+        scope: "generation step-up transformers (GSUs), Q2 2025 (chart label 143.4; Q1 2025 147.7)"
+        quality: strong
+        why_not_used: "GSU subtype (generation plants), not substation transformers"
+        source:
+          publisher: "Wood Mackenzie (with American Clean Power)"
+          title: "Making the connection: Meeting the electric T&D supply chain challenge - Executive Summary"
+          url: "https://www.powermag.com/wp-content/uploads/2026/01/making-the-connection-executive-summary-september-2025.pdf"
+          published: "2025-09"
+          quote: "Generation step up transformers (GSUs) recorded a slight decline quarter over quarter in Q2 easing to 143 weeks on average"
+          verified: true
+      - low_weeks: 160
+        high_weeks: null
+        kind: lower_bound
+        as_of: "2026-03"
+        basis: "time between an initial order and its delivery"
+        scope: "generator step-up transformers (Wood Mackenzie analyst quoted by Reuters)"
+        quality: strong
+        why_not_used: "one-sided (surpassed 160 weeks) and GSU subtype"
+        source:
+          publisher: "Reuters (via ColoradoBiz)"
+          title: "US power companies face long waits for transformers amid data center surge"
+          url: "https://coloradobiz.com/us-power-companies-transformer-waits-data-center-demand/"
+          published: "2026-07-09"
+          quote: "Generator step-up transformer lead times surpassed 160 weeks by the first quarter of 2026, compared with an average of 143 weeks in 2024"
+          verified: true
+      - low_weeks: 156.4
+        high_weeks: null
+        kind: lower_bound
+        as_of: "2026-07"
+        basis: "time between an initial order and its delivery"
+        scope: "large substation transformers (one utility CEO, Roseville Electric)"
+        quality: moderate
+        why_not_used: "one-sided (more than 3 years = 36 months x 4.345) and a single utility's experience"
+        source:
+          publisher: "Reuters (via ColoradoBiz)"
+          title: "US power companies face long waits for transformers amid data center surge"
+          url: "https://coloradobiz.com/us-power-companies-transformer-waits-data-center-demand/"
+          published: "2026-07-09"
+          quote: "with large transformers for substations taking more than 3 years to arrive"
+          verified: true
+      - low_weeks: null
+        high_weeks: 208.6
+        kind: upper_bound
+        as_of: "2026-05"
+        basis: "not stated ('queues')"
+        scope: "some high-capacity transformers (PwC analyst)"
+        quality: moderate
+        why_not_used: "one-sided (up to four years = 48 months x 4.345); also reported by pv magazine USA the same day"
+        source:
+          publisher: "Reuters (via Kitco News)"
+          title: "US power transformer buyers scramble for imports, factory slots"
+          url: "https://www.kitco.com/news/off-the-wire/2026-05-11/us-power-transformer-buyers-scramble-imports-factory-slots"
+          published: "2026-05-11"
+          quote: "Queues for transformers are stretching up to four years for some high-capacity units"
+          verified: true
+      - low_weeks: 156.4
+        high_weeks: 260.7
+        kind: range
+        as_of: "2026-06"
+        basis: "not stated"
+        scope: "power transformers and switchgear (one statement)"
+        quality: weak
+        why_not_used: "no basis given and the same sentence's switchgear figure is an outlier; 3-5 years converted as 36-60 months x 4.345"
+        source:
+          publisher: "RSM US"
+          title: "No end in sight: How the data center boom is reshaping the industrial ecosystem"
+          url: "https://rsmus.com/insights/industries/manufacturing/data-center-boom-reshaping-industrial-ecosystem.html"
+          published: "2026-06-26"
+          quote: "power transformers and switchgear facing lead times of three to five years"
+          verified: true
+      - low_weeks: null
+        high_weeks: 156.4
+        kind: upper_bound
+        as_of: "2026-10"
+        basis: "not stated"
+        scope: "transformers (type not stated), data-center panel in Dallas"
+        quality: weak
+        why_not_used: "one-sided (up to three years = 36 months x 4.345) conference-panel remark"
+        source:
+          publisher: "Bisnow"
+          title: "AI Boom Keeps Data Center Supply Chains Stretched To The Breaking Point"
+          url: "https://www.bisnow.com/news/national/data-center-development/ai-boom-keeps-data-center-supply-chains-stretched-to-the-breaking-point"
+          published: "2026-10-25"
+          quote: "panelists citing lead times of up to three years for equipment required on virtually every large-scale project"
+          verified: true
+      - low_weeks: 128
+        high_weeks: null
+        kind: lower_bound
+        as_of: "2026-07"
+        basis: "not stated"
+        scope: "large power transformers (distributor's view)"
+        quality: moderate
+        why_not_used: "one-sided (128 weeks or longer); matches Wood Mackenzie's 128-week average"
+        source:
+          publisher: "Turtle"
+          title: "The electrical infrastructure gap: What AI data center density demands from every project team"
+          url: "https://www.turtle.com/news-and-insights/the-electrical-infrastructure-gap-what-ai-data-center-density-demands-from-every-project-team/"
+          published: "2026-07-14"
+          quote: "Large power transformers run 128 weeks or longer, depending on the manufacturer and configuration."
+          verified: true
+    notes: "Mostly utility-scale data. Terrapin's FAQ sums up substation-class transformers (5-50 MVA) as 75-110 weeks while its table shows 65-95 (5-25 MVA) and 85-110 (25-50 MVA); the table rows are used. Reuters (2026-07-09) also cites Wood Mackenzie: high-voltage breakers 125 weeks in H2 2025 vs 77 in 2023. Drivers: GOES and copper supply, dependence on imports, tariffs, data-center and renewable demand; Terrapin does not expect 'meaningful normalization before 2028'."
+
+  generator:
+    status: ok
+    ranges:
+      - low_weeks: 50
+        high_weeks: 78
+        kind: range
+        as_of: "2026-11"
+        basis: "from order to delivery"
+        scope: "diesel generators 1,500-3,000 kW"
+        quality: moderate
+        source:
+          publisher: "Terrapin Construction Group"
+          title: "Switchgear, Transformer, and Generator Lead Times in 2026"
+          url: "https://terrapincg.com/news/switchgear-transformer-generator-lead-times-2026"
+          published: "2026-06-10"
+          quote: "Diesel generators in the 1,500 to 3,000 kW range are running 50 to 78 weeks from order to delivery in 2026."
+          verified: true
+      - low_weeks: 90
+        high_weeks: 110
+        kind: range
+        as_of: "2026-11"
+        basis: "from order to delivery"
+        scope: "diesel generators 3,000 to 4,000+ kW"
+        quality: moderate
+        source:
+          publisher: "Terrapin Construction Group"
+          title: "Switchgear, Transformer, and Generator Lead Times in 2026"
+          url: "https://terrapincg.com/news/switchgear-transformer-generator-lead-times-2026"
+          published: "2026-06-10"
+          quote: "Larger units (3,000 to 4,000+ kW) can stretch to 90 to 110 weeks."
+          verified: true
+      - low_weeks: 70
+        high_weeks: 70
+        kind: point
+        as_of: "2026-03"
+        basis: "not stated"
+        scope: "diesel generators 2,000-3,000 kW, Americas; Q1 2026 value marked (e) estimated"
+        quality: moderate
+        source:
+          publisher: "Linesight"
+          title: "Industry trends and supply chain dynamics 2026: Americas - Supply chain"
+          url: "https://insights.linesight.com/cmi-2026-june/industry-trends-and-supply-chain-dynamics-2026-americas/supply-chain"
+          published: "2026-06"
+          quote: "Gens. 2,000 - 3,000kW | Q1 2026 (e) | 70 | Lead time in weeks"
+          verified: true
+          how_verified: "chart data of the embedded Infogram (https://e.infogram.com/_/kCdHhYzhD8lomMmF1Zdw)"
+      - low_weeks: 110
+        high_weeks: 110
+        kind: point
+        as_of: "2026-03"
+        basis: "not stated"
+        scope: "diesel generators above 3,000 kW, Americas; Q1 2026 value marked (e) estimated"
+        quality: moderate
+        source:
+          publisher: "Linesight"
+          title: "Industry trends and supply chain dynamics 2026: Americas - Supply chain"
+          url: "https://insights.linesight.com/cmi-2026-june/industry-trends-and-supply-chain-dynamics-2026-americas/supply-chain"
+          published: "2026-06"
+          quote: "Gens. > 3,000kW | Q1 2026 (e) | 110 | Lead time in weeks"
+          verified: true
+          how_verified: "chart data of the embedded Infogram (https://e.infogram.com/_/kCdHhYzhD8lomMmF1Zdw)"
+      - low_weeks: 52
+        high_weeks: 70
+        kind: range
+        as_of: "2026-05"
+        basis: "not stated ('what buyers should expect today when ordering a new generator')"
+        scope: "standby diesel generators 1,250-3,250 kW (Cummins, MTU, Kohler and others)"
+        quality: moderate
+        source:
+          publisher: "Global Power Supply"
+          title: "Generator Lead Times in 2026"
+          url: "https://www.globalpwr.com/blog/generator-lead-times-in-2026/"
+          published: "2026-05-11"
+          quote: "1250 kW – 3250 kW Standby Diesel Generators: 52 to 70 weeks"
+          verified: true
+    other_figures:
+      - low_weeks: 100
+        high_weeks: null
+        kind: lower_bound
+        as_of: "2026-11"
+        basis: "not stated"
+        scope: "large data-center generators, 2 MW and up"
+        quality: moderate
+        why_not_used: "one-sided (exceed 100 weeks)"
+        source:
+          publisher: "Skanska USA"
+          title: "Fall 2026 Construction Market Trends - Market analysis"
+          url: "https://interactive.usa.skanska.com/fall-2026-construction-market-trends/market-analysis"
+          published: "2026-11-10"
+          quote: "Lead times for large data center generators (2MW+) exceed 100 weeks"
+          verified: true
+      - low_weeks: 20
+        high_weeks: 42
+        kind: range
+        as_of: "2026-11"
+        basis: "not stated"
+        scope: "generators 250 kW up to 2 MW"
+        quality: moderate
+        why_not_used: "mostly below data-center unit sizes (hyperscale standby units are about 2 MW and up)"
+        source:
+          publisher: "Skanska USA"
+          title: "Fall 2026 Construction Market Trends - Supply chain"
+          url: "https://interactive.usa.skanska.com/fall-2026-construction-market-trends/supply-chain"
+          published: "2026-11-10"
+          quote: "Lead times are 20–42 weeks for 250kw up to 2MW, though they vary depending on the manufacturer and specifications."
+          verified: true
+      - low_weeks: 32
+        high_weeks: 48
+        kind: range
+        as_of: "2026-11"
+        basis: "weeks from order"
+        scope: "diesel 500-1,000 kW (Terrapin labels it 'Standard data center / commercial size')"
+        quality: moderate
+        why_not_used: "below hyperscale unit sizes; use for small or enterprise sites"
+        source:
+          publisher: "Terrapin Construction Group"
+          title: "Switchgear, Transformer, and Generator Lead Times in 2026"
+          url: "https://terrapincg.com/news/switchgear-transformer-generator-lead-times-2026"
+          published: "2026-06-10"
+          quote: "Diesel 500–1,000 kW | 32–48 weeks | Standard data center / commercial size"
+          verified: true
+      - low_weeks: 12
+        high_weeks: 39
+        kind: range
+        as_of: "2026-05"
+        basis: "not stated"
+        scope: "standby diesel generators 750-1,000 kW"
+        quality: moderate
+        why_not_used: "below data-center unit sizes"
+        source:
+          publisher: "Global Power Supply"
+          title: "Generator Lead Times in 2026"
+          url: "https://www.globalpwr.com/blog/generator-lead-times-in-2026/"
+          published: "2026-05-11"
+          quote: "750 kW – 1000 kW Standby Diesel Generators: 12 to 39 weeks"
+          verified: true
+      - low_weeks: 72
+        high_weeks: 96
+        kind: range
+        as_of: "2026-06"
+        basis: "not stated"
+        scope: "generators (size not stated)"
+        quality: weak
+        why_not_used: "no size or basis given; the same paragraph puts switchgear at 3-5 years, an outlier"
+        source:
+          publisher: "RSM US"
+          title: "No end in sight: How the data center boom is reshaping the industrial ecosystem"
+          url: "https://rsmus.com/insights/industries/manufacturing/data-center-boom-reshaping-industrial-ecosystem.html"
+          published: "2026-06-26"
+          quote: "The lead time is 72 to 96 weeks for generators"
+          verified: true
+      - low_weeks: 52.1
+        high_weeks: null
+        kind: lower_bound
+        as_of: "2026-10"
+        basis: "not stated"
+        scope: "backup generators, data-center panel in Dallas"
+        quality: weak
+        why_not_used: "one-sided (more than a year = 12 months x 4.345) conference-panel remark"
+        source:
+          publisher: "Bisnow"
+          title: "AI Boom Keeps Data Center Supply Chains Stretched To The Breaking Point"
+          url: "https://www.bisnow.com/news/national/data-center-development/ai-boom-keeps-data-center-supply-chains-stretched-to-the-breaking-point"
+          published: "2026-10-25"
+          quote: "backup generators can take more than a year to procure"
+          verified: true
+      - low_weeks: 12
+        high_weeks: 20
+        kind: range
+        as_of: "2026-06"
+        basis: "not stated"
+        scope: "large/custom generators"
+        quality: weak
+        why_not_used: "recruiting-firm blog; 3-9x shorter than every other 2026 source"
+        source:
+          publisher: "iRecruit"
+          title: "How Data Center Construction Project Managers Manage Equipment Lead Times"
+          url: "https://www.irecruit.co/insights/how-data-center-construction-project-managers-manage-equipment-lead-times"
+          published: "2026-06-21"
+          quote: "Generators (Large/Custom) | 12–20 weeks | Concrete pad/fuel piping"
+          verified: true
+    notes: "Data-center scope = standby diesel units of about 1.25 MW and up; smaller sizes are in other_figures. Terrapin's table: 1,500-2,000 kW 50-66, 2,500-3,500 kW 62-82, 3,500-4,500 kW 90-110 weeks. Linesight forecasts 68 weeks for 2-3 MW units in Q2-Q4 2026; its >3 MW series went 60 (Q1 2024), 90 (Q1 2025), 105 (Q4 2025), 110 (Q1 2026). Skanska: 2 MW+ demand is 'filling manufacturer capacity for the next 36 months', and large units 'that once required 20-30 weeks now commonly exceed 100 weeks'. Drivers: hyperscale demand, engine and alternator constraints (Global Power Supply), a few dominant makers (Caterpillar, Cummins, MTU, Kohler)."
+
+  ups:
+    status: ok
+    ranges:
+      - low_weeks: 30
+        high_weeks: 48
+        kind: range
+        as_of: "2026-11"
+        basis: "weeks from order"
+        scope: "static UPS 500-1,500 kVA"
+        quality: moderate
+        source:
+          publisher: "Terrapin Construction Group"
+          title: "Switchgear, Transformer, and Generator Lead Times in 2026"
+          url: "https://terrapincg.com/news/switchgear-transformer-generator-lead-times-2026"
+          published: "2026-06-10"
+          quote: "Static UPS systems in the 500 to 1,500 kVA range: 30 to 48 weeks."
+          verified: true
+      - low_weeks: 40
+        high_weeks: 60
+        kind: range
+        as_of: "2026-11"
+        basis: "weeks from order"
+        scope: "modular UPS 2,000+ kVA"
+        quality: moderate
+        source:
+          publisher: "Terrapin Construction Group"
+          title: "Switchgear, Transformer, and Generator Lead Times in 2026"
+          url: "https://terrapincg.com/news/switchgear-transformer-generator-lead-times-2026"
+          published: "2026-06-10"
+          quote: "Larger 2,000+ kVA modular UPS: 40 to 60 weeks."
+          verified: true
+      - low_weeks: 36
+        high_weeks: 36
+        kind: point
+        as_of: "2026-03"
+        basis: "not stated"
+        scope: "UPS 1,000-1,600 kW, Americas; Q1 2026 value marked (e) estimated"
+        quality: moderate
+        source:
+          publisher: "Linesight"
+          title: "Industry trends and supply chain dynamics 2026: Americas - Supply chain"
+          url: "https://insights.linesight.com/cmi-2026-june/industry-trends-and-supply-chain-dynamics-2026-americas/supply-chain"
+          published: "2026-06"
+          quote: "UPS 1,000 - 1,600kW | Q1 2026 (e) | 36 | Lead time in weeks"
+          verified: true
+          how_verified: "chart data of the embedded Infogram (https://e.infogram.com/_/kCdHhYzhD8lomMmF1Zdw)"
+    other_figures:
+      - low_weeks: 18
+        high_weeks: null
+        kind: lower_bound
+        as_of: "2026-03"
+        basis: "catalog lead times (exhibit footnote); value is the 'Best' (shortest) reported"
+        scope: "UPS, North America, reported by hyperscaler and colocation buyers"
+        quality: strong
+        why_not_used: "one-sided: only the best case is labelled"
+        source:
+          publisher: "McKinsey & Company"
+          title: "The $7 trillion data center build-out: How industrials can capture their share"
+          url: "https://www.mckinsey.com/industries/technology-media-and-telecommunications/our-insights/the-7-trillion-dollar-data-center-build-out-how-industrials-can-capture-their-share"
+          published: "2026-03-27"
+          quote: "Reported lead times for selected data center power equipment in North America, weeks | Uninterruptible power supply (UPS) | ▼ 18"
+          verified: true
+          how_verified: "read from the Exhibit 1 image"
+      - low_weeks: 20
+        high_weeks: 32
+        kind: range
+        as_of: "2026-11"
+        basis: "weeks from order"
+        scope: "static UPS 100-500 kVA"
+        quality: moderate
+        why_not_used: "below data-center module sizes"
+        source:
+          publisher: "Terrapin Construction Group"
+          title: "Switchgear, Transformer, and Generator Lead Times in 2026"
+          url: "https://terrapincg.com/news/switchgear-transformer-generator-lead-times-2026"
+          published: "2026-06-10"
+          quote: "Static UPS 100–500 kVA | 20–32 weeks | Commercial standard"
+          verified: true
+      - low_weeks: 60
+        high_weeks: 80
+        kind: range
+        as_of: "2026-11"
+        basis: "weeks from order"
+        scope: "rotary UPS and diesel rotary UPS (DRUPS)"
+        quality: moderate
+        why_not_used: "different technology from static UPS; upper end open (80+)"
+        source:
+          publisher: "Terrapin Construction Group"
+          title: "Switchgear, Transformer, and Generator Lead Times in 2026"
+          url: "https://terrapincg.com/news/switchgear-transformer-generator-lead-times-2026"
+          published: "2026-06-10"
+          quote: "Rotary UPS and diesel rotary UPS (DRUPS): 60 to 80+ weeks."
+          verified: true
+      - low_weeks: 52.1
+        high_weeks: 78.2
+        kind: range
+        as_of: "2026-10"
+        basis: "not stated"
+        scope: "UPS systems, data-center panel in Dallas"
+        quality: weak
+        why_not_used: "conference-panel remark; 12-18 months converted x 4.345"
+        source:
+          publisher: "Bisnow"
+          title: "AI Boom Keeps Data Center Supply Chains Stretched To The Breaking Point"
+          url: "https://www.bisnow.com/news/national/data-center-development/ai-boom-keeps-data-center-supply-chains-stretched-to-the-breaking-point"
+          published: "2026-10-25"
+          quote: "routinely carry lead times of 12 to 18 months, panelists said, as do switchgear, uninterruptible power supply, or UPS, systems"
+          verified: true
+      - low_weeks: 20
+        high_weeks: 40
+        kind: range
+        as_of: "2026-06"
+        basis: "not stated"
+        scope: "UPS systems on data-center work"
+        quality: weak
+        why_not_used: "recruiting-firm blog whose generator figure is far off every other source"
+        source:
+          publisher: "iRecruit"
+          title: "How Data Center Construction Project Managers Manage Equipment Lead Times"
+          url: "https://www.irecruit.co/insights/how-data-center-construction-project-managers-manage-equipment-lead-times"
+          published: "2026-06-21"
+          quote: "UPS Systems | 20–40 weeks | Battery room enclosure"
+          verified: true
+    notes: "Terrapin: UPS lead times 'have improved modestly from 2024 peaks', and smaller specialty makers can sometimes ship 6-10 weeks sooner. Linesight's UPS series: 34 weeks (2024) to 36 (2025-2026); related gear in Q1 2026 (e): STS >1,800 A 32, PDU 500 kW 32, batteries 1,000-1,600 kW 28 weeks."
+
+  chiller:
+    status: ok
+    ranges:
+      - low_weeks: 24
+        high_weeks: 40
+        kind: range
+        as_of: "2026-11"
+        basis: "weeks from released purchase order (with approved submittals) to shipment"
+        scope: "air-cooled screw and magnetic-bearing data-center chiller frames"
+        quality: moderate
+        source:
+          publisher: "Terrapin Construction Group"
+          title: "Data Center Chiller Cost and Lead Times in 2026"
+          url: "https://terrapincg.com/news/data-center-chiller-cost-lead-times-2026"
+          published: "2026-11-08"
+          quote: "In late 2026, packaged air-cooled chillers ship in 16 to 30 weeks, air-cooled screw and magnetic-bearing data center frames in 24 to 40 weeks"
+          verified: true
+      - low_weeks: 36
+        high_weeks: 52
+        kind: range
+        as_of: "2026-11"
+        basis: "weeks from released purchase order (with approved submittals) to shipment"
+        scope: "air-cooled centrifugal chillers (high-temperature AI frames, 1,000+ tons)"
+        quality: moderate
+        source:
+          publisher: "Terrapin Construction Group"
+          title: "Data Center Chiller Cost and Lead Times in 2026"
+          url: "https://terrapincg.com/news/data-center-chiller-cost-lead-times-2026"
+          published: "2026-11-08"
+          quote: "air-cooled centrifugal units in 36 to 52 weeks"
+          verified: true
+      - low_weeks: 30
+        high_weeks: 56
+        kind: range
+        open_ended_high: true
+        as_of: "2026-11"
+        basis: "weeks from released purchase order (with approved submittals) to shipment"
+        scope: "water-cooled centrifugal chillers, 1,000 tons and up"
+        quality: moderate
+        source:
+          publisher: "Terrapin Construction Group"
+          title: "Data Center Chiller Cost and Lead Times in 2026"
+          url: "https://terrapincg.com/news/data-center-chiller-cost-lead-times-2026"
+          published: "2026-11-08"
+          quote: "water-cooled centrifugal chillers of 1,000 tons and up in 30 to 56+ weeks"
+          verified: true
+      - low_weeks: 43
+        high_weeks: 43
+        kind: point
+        as_of: "2026-03"
+        basis: "not stated"
+        scope: "ACC (air-cooled chiller) 1,200-1,400 kW, Americas; Q1 2026 value marked (e) estimated"
+        quality: moderate
+        source:
+          publisher: "Linesight"
+          title: "Industry trends and supply chain dynamics 2026: Americas - Supply chain"
+          url: "https://insights.linesight.com/cmi-2026-june/industry-trends-and-supply-chain-dynamics-2026-americas/supply-chain"
+          published: "2026-06"
+          quote: "ACC 1,200 - 1,400kW | Q1 2026 (e) | 43 | Lead time in weeks"
+          verified: true
+          how_verified: "chart data of the embedded Infogram (https://e.infogram.com/_/kCdHhYzhD8lomMmF1Zdw)"
+      - low_weeks: 34
+        high_weeks: 34
+        kind: point
+        as_of: "2026-03"
+        basis: "not stated"
+        scope: "WCC (water-cooled chiller) 2,700-3,000 kW, Americas; Q1 2026 value marked (e) estimated"
+        quality: moderate
+        source:
+          publisher: "Linesight"
+          title: "Industry trends and supply chain dynamics 2026: Americas - Supply chain"
+          url: "https://insights.linesight.com/cmi-2026-june/industry-trends-and-supply-chain-dynamics-2026-americas/supply-chain"
+          published: "2026-06"
+          quote: "WCC 2,700 - 3,000kW | Q1 2026 (e) | 34 | Lead time in weeks"
+          verified: true
+          how_verified: "chart data of the embedded Infogram (https://e.infogram.com/_/kCdHhYzhD8lomMmF1Zdw)"
+    other_figures:
+      - low_weeks: 16
+        high_weeks: 30
+        kind: range
+        as_of: "2026-11"
+        basis: "weeks from released purchase order (with approved submittals) to shipment"
+        scope: "packaged air-cooled scroll chillers under 300 tons"
+        quality: moderate
+        why_not_used: "below data-center plant sizes"
+        source:
+          publisher: "Terrapin Construction Group"
+          title: "Data Center Chiller Cost and Lead Times in 2026"
+          url: "https://terrapincg.com/news/data-center-chiller-cost-lead-times-2026"
+          published: "2026-11-08"
+          quote: "Packaged air-cooled scroll | Under 300 tons | 16 to 30"
+          verified: true
+      - low_weeks: 43
+        high_weeks: 69
+        kind: range
+        as_of: "2025-12"
+        basis: "weeks from released purchase order (with approved submittals) to shipment"
+        scope: "major chillers at the 2024-2025 peak (Terrapin's comparison bar; '10 to 16 months')"
+        quality: moderate
+        why_not_used: "historical peak, not current"
+        source:
+          publisher: "Terrapin Construction Group"
+          title: "Data Center Chiller Cost and Lead Times in 2026"
+          url: "https://terrapincg.com/news/data-center-chiller-cost-lead-times-2026"
+          published: "2026-11-08"
+          quote: "2024 to 2025 peak, major chillers | For comparison | 43 to 69"
+          verified: true
+      - low_weeks: 30
+        high_weeks: 52
+        kind: range
+        as_of: "2026-11"
+        basis: "not stated"
+        scope: "HVAC equipment in general"
+        quality: moderate
+        why_not_used: "not chiller-specific"
+        source:
+          publisher: "Skanska USA"
+          title: "Fall 2026 Construction Market Trends - Supply chain"
+          url: "https://interactive.usa.skanska.com/fall-2026-construction-market-trends/supply-chain"
+          published: "2026-11-10"
+          quote: "Lead times for HVAC equipment have stabilized between 30–52 weeks, depending on the type and manufacturer."
+          verified: true
+      - low_weeks: 52.1
+        high_weeks: 78.2
+        kind: range
+        as_of: "2026-10"
+        basis: "not stated"
+        scope: "chillers and other cooling components, data-center panel in Dallas"
+        quality: weak
+        why_not_used: "conference-panel remark; 12-18 months converted x 4.345"
+        source:
+          publisher: "Bisnow"
+          title: "AI Boom Keeps Data Center Supply Chains Stretched To The Breaking Point"
+          url: "https://www.bisnow.com/news/national/data-center-development/ai-boom-keeps-data-center-supply-chains-stretched-to-the-breaking-point"
+          published: "2026-10-25"
+          quote: "Chillers and other cooling system components routinely carry lead times of 12 to 18 months, panelists said"
+          verified: true
+      - low_weeks: 16
+        high_weeks: 24
+        kind: range
+        as_of: "2026-06"
+        basis: "not stated"
+        scope: "centrifugal chillers on data-center work"
+        quality: weak
+        why_not_used: "recruiting-firm blog whose generator figure is far off every other source"
+        source:
+          publisher: "iRecruit"
+          title: "How Data Center Construction Project Managers Manage Equipment Lead Times"
+          url: "https://www.irecruit.co/insights/how-data-center-construction-project-managers-manage-equipment-lead-times"
+          published: "2026-06-21"
+          quote: "Chillers (Centrifugal) | 16–24 weeks | Mechanical yard/piping rough-in"
+          verified: true
+    notes: "Terrapin's figures run from a released PO with approved submittals to shipment: add submittal time before and, per Terrapin, 10-14 weeks for setting, piping, startup and commissioning after. Terrapin cites JLL's 2026 outlook for a U.S. average of about 35 weeks; that number was not found on JLL's public pages, so it is not listed. Terrapin also reports relief from production slots released by stalled or canceled data-center projects after the 2026 midterms, mostly for standard air-cooled frames."
+
+  busway:
+    status: ok
+    ranges:
+      - low_weeks: 24
+        high_weeks: 24
+        kind: average
+        as_of: "2026-11"
+        basis: "made-to-order average lead time; based on release to manufacturing"
+        scope: "Square D I-Line II busway"
+        quality: strong
+        source:
+          publisher: "Schneider Electric (Square D)"
+          title: "Lead Time Guide - For November 2026 (Published 11/03/26)"
+          url: "https://download.schneider-electric.com/files?p_Doc_Ref=Monthly_Lead&p_enDocType=Brochure&p_File_Name=Monthly+Lead+Times.pdf"
+          published: "2026-11-03"
+          quote: "Busway Made to Order - Avg LT | I-Line II 24 Weeks"
+          verified: true
+      - low_weeks: 40
+        high_weeks: 40
+        kind: average
+        as_of: "2026-11"
+        basis: "made-to-order average lead time; based on release to manufacturing"
+        scope: "Square D busway plug-in units"
+        quality: strong
+        source:
+          publisher: "Schneider Electric (Square D)"
+          title: "Lead Time Guide - For November 2026 (Published 11/03/26)"
+          url: "https://download.schneider-electric.com/files?p_Doc_Ref=Monthly_Lead&p_enDocType=Brochure&p_File_Name=Monthly+Lead+Times.pdf"
+          published: "2026-11-03"
+          quote: "Busway Made to Order - Avg LT | I-Line II 24 Weeks | Plug In Units 40 Weeks"
+          verified: true
+    other_figures:
+      - low_weeks: 30
+        high_weeks: null
+        kind: lower_bound
+        as_of: "2026-03"
+        basis: "catalog lead times (exhibit footnote); value is the 'Best' (shortest) reported"
+        scope: "busway, North America, reported by hyperscaler and colocation buyers"
+        quality: strong
+        why_not_used: "one-sided: only the best case is labelled"
+        source:
+          publisher: "McKinsey & Company"
+          title: "The $7 trillion data center build-out: How industrials can capture their share"
+          url: "https://www.mckinsey.com/industries/technology-media-and-telecommunications/our-insights/the-7-trillion-dollar-data-center-build-out-how-industrials-can-capture-their-share"
+          published: "2026-03-27"
+          quote: "Reported lead times for selected data center power equipment in North America, weeks | Busway | ▼ 30"
+          verified: true
+          how_verified: "read from the Exhibit 1 image"
+      - low_weeks: 20
+        high_weeks: 36
+        kind: range
+        as_of: "2026-03"
+        basis: "not stated"
+        scope: "busway/busduct systems"
+        quality: weak
+        why_not_used: "weak: estimating-software vendor blog with no data basis; region not stated"
+        source:
+          publisher: "Electronate"
+          title: "Switchgear Lead Times in 2026: What Every Estimator Must Build Into Their Bid"
+          url: "https://electronate.app/blog/switchgear-lead-times-2026-data-center-boom"
+          published: "2026-03-20"
+          quote: "Busway/busduct systems: 20–36 weeks depending on rating and manufacturer"
+          verified: true
+    notes: "Thin evidence: both usable figures come from one manufacturer and run from release to manufacturing. McKinsey's buyers report 30 weeks as the best case for data-center busway, above Schneider's 24-week figure for the busway itself, so expect the market to run longer than the Schneider numbers."
+
+  ats:
+    status: ok
+    ranges:
+      - low_weeks: 24
+        high_weeks: 40
+        kind: range
+        as_of: "2026-11"
+        basis: "weeks from order"
+        scope: "automatic transfer switches, by size and configuration"
+        quality: moderate
+        source:
+          publisher: "Terrapin Construction Group"
+          title: "Switchgear, Transformer, and Generator Lead Times in 2026"
+          url: "https://terrapincg.com/news/switchgear-transformer-generator-lead-times-2026"
+          published: "2026-06-10"
+          quote: "Automatic transfer switches (ATS) | 24–40 weeks | By size and configuration"
+          verified: true
+      - low_weeks: 14
+        high_weeks: 32
+        kind: span
+        as_of: "2026-11"
+        basis: "weeks (guide: made-to-order lead times are based on release to manufacturing)"
+        scope: "ASCO G frame (1600-4000 A): standard transfer switch 14, bypass-isolation 18, service-entrance/manual 32 weeks"
+        quality: strong
+        source:
+          publisher: "Schneider Electric (ASCO)"
+          title: "Lead Time Guide - For November 2026 (Published 11/03/26)"
+          url: "https://download.schneider-electric.com/files?p_Doc_Ref=Monthly_Lead&p_enDocType=Brochure&p_File_Name=Monthly+Lead+Times.pdf"
+          published: "2026-11-03"
+          quote: "Transfer Switch | G (1600A - 4000A) | 14 Weeks | Service Entrance Transfer Switch & Manual Transfer Switch | G (1600A - 4000A) | 32 Weeks"
+          verified: true
+          how_verified: "ASCO page of the PDF rendered and read (its text layer is out of order)"
+      - low_weeks: 14
+        high_weeks: 31
+        kind: span
+        as_of: "2026-05"
+        basis: "not stated"
+        scope: "ATS 800-4000 A: 800-1600 A 14, 2000 A 20, 3000 A 23, 4000 A 31 weeks"
+        quality: moderate
+        source:
+          publisher: "Global Power Supply"
+          title: "Generator Lead Times in 2026"
+          url: "https://www.globalpwr.com/blog/generator-lead-times-in-2026/"
+          published: "2026-05-11"
+          quote: "800A – 1600A: 14 weeks | 2000A: 20 weeks | 3000A: 23 weeks | 4000A: 31 weeks"
+          verified: true
+    other_figures:
+      - low_weeks: 32
+        high_weeks: 50
+        kind: span
+        as_of: "2026-11"
+        basis: "weeks (guide: made-to-order lead times are based on release to manufacturing)"
+        scope: "ASCO power control systems (paralleling/transfer switchgear): low voltage 32, medium voltage 50"
+        quality: strong
+        why_not_used: "paralleling switchgear, not transfer switches"
+        source:
+          publisher: "Schneider Electric (ASCO)"
+          title: "Lead Time Guide - For November 2026 (Published 11/03/26)"
+          url: "https://download.schneider-electric.com/files?p_Doc_Ref=Monthly_Lead&p_enDocType=Brochure&p_File_Name=Monthly+Lead+Times.pdf"
+          published: "2026-11-03"
+          quote: "Power Control Systems | Low Voltage | 32 Weeks | Medium Voltage | 50 Weeks"
+          verified: true
+    notes: "Smaller frames ship faster (ASCO 30-1200 A: 6-24 weeks; Global Power Supply 250-600 A: 7-10 weeks). Global Power Supply keeps 250-4000 A units in stock, so distributor stock can beat factory lead times."
+
+  panelboard:
+    status: ok
+    ranges:
+      - low_weeks: 14
+        high_weeks: 17
+        kind: span
+        as_of: "2026-11"
+        basis: "made-to-order average lead time; based on release to manufacturing"
+        scope: "Square D I-Line power panelboards: box ahead P1-P3 14, P4 15, combo P7 16, fully assembled P6 17 weeks"
+        quality: strong
+        source:
+          publisher: "Schneider Electric (Square D)"
+          title: "Lead Time Guide - For November 2026 (Published 11/03/26)"
+          url: "https://download.schneider-electric.com/files?p_Doc_Ref=Monthly_Lead&p_enDocType=Brochure&p_File_Name=Monthly+Lead+Times.pdf"
+          published: "2026-11-03"
+          quote: "Power Panelboards (I-Line) | Box Ahead (P1, P2, P3) N/A 14 Weeks | Fully Assembled (P6) N/A 17 Weeks"
+          verified: true
+      - low_weeks: 4
+        high_weeks: 20
+        kind: span
+        as_of: "2026-11"
+        basis: "made-to-order average lead time; based on release to manufacturing"
+        scope: "Square D NQ/NF lighting panelboards, classes L1 4, L2 7, L4 10, L5 11, L6 13, L7 20 weeks"
+        quality: strong
+        source:
+          publisher: "Schneider Electric (Square D)"
+          title: "Lead Time Guide - For November 2026 (Published 11/03/26)"
+          url: "https://download.schneider-electric.com/files?p_Doc_Ref=Monthly_Lead&p_enDocType=Brochure&p_File_Name=Monthly+Lead+Times.pdf"
+          published: "2026-11-03"
+          quote: "Lighting Panelboards (NQ/NF) | L1 N/A 4 Weeks | L7 N/A 20 Weeks"
+          verified: true
+    other_figures:
+      - low_weeks: 28
+        high_weeks: 48
+        kind: range
+        as_of: "2026-03"
+        basis: "not stated"
+        scope: "standard panelboards (residential/light commercial), branded product"
+        quality: weak
+        why_not_used: "weak: estimating-software vendor blog with no data basis; region not stated"
+        source:
+          publisher: "Electronate"
+          title: "Switchgear Lead Times in 2026: What Every Estimator Must Build Into Their Bid"
+          url: "https://electronate.app/blog/switchgear-lead-times-2026-data-center-boom"
+          published: "2026-03-20"
+          quote: "Standard panelboards (residential/light commercial): 28–48 weeks for branded product; some tier-2 manufacturers at 16–24 weeks"
+          verified: true
+      - low_weeks: 16
+        high_weeks: 24
+        kind: range
+        as_of: "2026-03"
+        basis: "not stated"
+        scope: "standard panelboards, tier-2 manufacturers"
+        quality: weak
+        why_not_used: "weak: estimating-software vendor blog with no data basis; region not stated"
+        source:
+          publisher: "Electronate"
+          title: "Switchgear Lead Times in 2026: What Every Estimator Must Build Into Their Bid"
+          url: "https://electronate.app/blog/switchgear-lead-times-2026-data-center-boom"
+          published: "2026-03-20"
+          quote: "Standard panelboards (residential/light commercial): 28–48 weeks for branded product; some tier-2 manufacturers at 16–24 weeks"
+          verified: true
+    notes: "Thin evidence: one manufacturer. Ready-to-install interiors, trims and boxes ship from stock; the made-to-order figures run from release to manufacturing."
+
+  crah:
+    status: ok
+    ranges:
+      - low_weeks: 11
+        high_weeks: 20
+        kind: range
+        as_of: "2026-11"
+        basis: "weeks from released purchase order (with approved submittals) to shipment"
+        scope: "CRAH and fan wall units (air-side white space cooling)"
+        quality: moderate
+        source:
+          publisher: "Terrapin Construction Group"
+          title: "Data Center Chiller Cost and Lead Times in 2026"
+          url: "https://terrapincg.com/news/data-center-chiller-cost-lead-times-2026"
+          published: "2026-11-08"
+          quote: "CRAH and fan wall units | Air-side white space cooling | 11 to 20"
+          verified: true
+      - low_weeks: 24
+        high_weeks: 24
+        kind: point
+        as_of: "2026-03"
+        basis: "not stated"
+        scope: "CRAH units, US and Canada (chart row CRAH 100-150 kW: 24 weeks in Q1 2026 (e))"
+        quality: moderate
+        source:
+          publisher: "Linesight"
+          title: "Industry trends and supply chain dynamics 2026: Americas - Supply chain"
+          url: "https://insights.linesight.com/cmi-2026-june/industry-trends-and-supply-chain-dynamics-2026-americas/supply-chain"
+          published: "2026-06"
+          quote: "CRAH units remain comparatively more manageable at around 24 weeks from 2025 onward"
+          verified: true
+    other_figures: []
+    notes: "CRAH = chilled-water computer-room air handler. Linesight's series: 20 weeks (Q1 2024) rising to 24 (2025 onward). Not interchangeable with CRAC (DX) units."
+
+  crac:
+    status: no_public_source
+    ranges: []
+    other_figures:
+      - low_weeks: 12
+        high_weeks: 18
+        kind: range
+        as_of: "2026-06"
+        basis: "not stated"
+        scope: "AHUs/CRACs on data-center work"
+        quality: weak
+        why_not_used: "only source is a recruiting-firm blog whose same table gives large generators 12-20 weeks, contradicting every other source"
+        source:
+          publisher: "iRecruit"
+          title: "How Data Center Construction Project Managers Manage Equipment Lead Times"
+          url: "https://www.irecruit.co/insights/how-data-center-construction-project-managers-manage-equipment-lead-times"
+          published: "2026-06-21"
+          quote: "AHUs/CRACs | 12–18 weeks | Enclosure dry-in"
+          verified: true
+    notes: "No reliable public lead-time figure for CRAC (DX, compressor-based) units was found. CRAH figures are not a substitute without engineering judgement; ask the vendor."
+
+  mcc:
+    status: ok
+    ranges:
+      - low_weeks: 6
+        high_weeks: 27
+        kind: span
+        as_of: "2026-11"
+        basis: "made-to-order average lead time; based on release to manufacturing"
+        scope: "Square D motor control centers, sizes B1 6 to H2 27 weeks (unit only 7-9 weeks)"
+        quality: strong
+        source:
+          publisher: "Schneider Electric (Square D)"
+          title: "Lead Time Guide - For November 2026 (Published 11/03/26)"
+          url: "https://download.schneider-electric.com/files?p_Doc_Ref=Monthly_Lead&p_enDocType=Brochure&p_File_Name=Monthly+Lead+Times.pdf"
+          published: "2026-11-03"
+          quote: "MCC Made to Order - Avg LT | B1 6 Weeks | H2 27 Weeks"
+          verified: true
+    other_figures:
+      - low_weeks: 26
+        high_weeks: 40
+        kind: range
+        as_of: "2026-03"
+        basis: "not stated"
+        scope: "standard motor control centres"
+        quality: weak
+        why_not_used: "weak: estimating-software vendor blog with no data basis; region not stated"
+        source:
+          publisher: "Electronate"
+          title: "Switchgear Lead Times in 2026: What Every Estimator Must Build Into Their Bid"
+          url: "https://electronate.app/blog/switchgear-lead-times-2026-data-center-boom"
+          published: "2026-03-20"
+          quote: "Motor Control Centres (standard): 26–40 weeks"
+          verified: true
+    notes: "Not in the requested list; included because plumb.agents.leadtime maps 'motor control center' and 'mcc' to this key."
+
+submittal_review:
+  # Same entry shape. low_days/high_days keep the source's unit (day_type); low_weeks/high_weeks are derived:
+  # working or business days / 5, calendar days / 7. Days of unstated type are treated as calendar days.
+  ranges:
+    - low_days: 30
+      high_days: 30
+      day_type: calendar
+      low_weeks: 4.3
+      high_weeks: 4.3
+      kind: point
+      as_of: "2026-08"
+      basis: "Contracting Officer review, counted from the date of submission; bracketed default the specifier can change"
+      scope: "US federal construction (USACE / NAVFAC / AFCEC guide specification)"
+      quality: strong
+      source:
+        publisher: "USACE / NAVFAC / AFCEC (Unified Facilities Guide Specifications, via WBDG)"
+        title: "UFGS 01 33 00 Submittal Procedures (August 2026)"
+        url: "https://www.wbdg.org/FFC/DOD/UFGS/UFGS%2001%2033%2000.pdf"
+        published: "2026-08"
+        quote: "Contracting Officer review will be completed within [___] [30] calendar days after the date of submission."
+        verified: true
+    - low_days: 15
+      high_days: 20
+      day_type: working
+      low_weeks: 3.0
+      high_weeks: 4.0
+      kind: range
+      as_of: "2026-08"
+      basis: "minimum review period from receipt by the approving authority: QC manager approval 15, Contracting Officer approval 20 working days"
+      scope: "Navy projects (UFGS tailoring)"
+      quality: strong
+      source:
+        publisher: "USACE / NAVFAC / AFCEC (Unified Facilities Guide Specifications, via WBDG)"
+        title: "UFGS 01 33 00 Submittal Procedures (August 2026)"
+        url: "https://www.wbdg.org/FFC/DOD/UFGS/UFGS%2001%2033%2000.pdf"
+        published: "2026-08"
+        quote: "includes at least [15] [_____] working days for submittals for QC manager approval and [20] [_____] working days"
+        verified: true
+    - low_days: 30
+      high_days: 30
+      day_type: working
+      low_weeks: 6.0
+      high_weeks: 6.0
+      kind: point
+      as_of: "2026-08"
+      basis: "specifier's note for the Contracting Officer review bracket"
+      scope: "Navy projects expected to take 180 or more calendar days (data-center scale)"
+      quality: strong
+      source:
+        publisher: "USACE / NAVFAC / AFCEC (Unified Facilities Guide Specifications, via WBDG)"
+        title: "UFGS 01 33 00 Submittal Procedures (August 2026)"
+        url: "https://www.wbdg.org/FFC/DOD/UFGS/UFGS%2001%2033%2000.pdf"
+        published: "2026-08"
+        quote: "NOTE: At bracket, use 30 working days for projects estimated to require 180 or more calendar days to construct."
+        verified: true
+    - low_days: 10
+      high_days: 10
+      day_type: business
+      low_weeks: 2.0
+      high_weeks: 2.0
+      kind: average
+      as_of: "2025-09"
+      basis: "contract-negotiated average review period (recommendation)"
+      scope: "architect's construction contract administration column (AIA A201 itself sets no fixed number of days)"
+      quality: moderate
+      source:
+        publisher: "AIA Community Hub (Construction Contract Administration; Gustavo A. Lima, AIA)"
+        title: "According to Hoyle: The Submittal Process"
+        url: "https://communityhub.aia.org/blogs/gustavo-a-lima-aia/2025/09/26/according-to-hoyle-the-submittal-process"
+        published: "2025-09-26"
+        quote: "A popular period is a minimum of 10 business days on average."
+        verified: true
+    - low_days: 14
+      high_days: 14
+      day_type: not stated (treated as calendar)
+      low_weeks: 2.0
+      high_weeks: 2.0
+      kind: point
+      as_of: "2022-01"
+      basis: "minimum review time from the engineer's actual receipt, recommended specification language"
+      scope: "engineer's review of contractor submittals (CSI blog by an EJCDC delegate)"
+      quality: moderate
+      source:
+        publisher: "Construction Specifications Institute (blog by Kevin O'Beirne, PE, FCSI)"
+        title: "Shop Drawings and Submittals * Timeliness of Submittal Reviews"
+        url: "https://www.csiresources.org/blogs/kevin-obeirne-pe-fcsi-ccs-ccca-cdt1/2022/01/14/shop-drawings-and-submittals-timeliness-of-submitt"
+        published: "2022-01-14"
+        quote: "Allow not less than 14 days for Engineer’s review, starting on Engineer’s actual receipt of each Submittal."
+        verified: true
+    - low_days: 28
+      high_days: 28
+      day_type: not stated (treated as calendar)
+      low_weeks: 4.0
+      high_weeks: 4.0
+      kind: average
+      as_of: "2022-01"
+      basis: "observed average response time of many design teams (the author calls it too slow)"
+      scope: "actual, not contractual, review times"
+      quality: moderate
+      source:
+        publisher: "Construction Specifications Institute (blog by Kevin O'Beirne, PE, FCSI)"
+        title: "Shop Drawings and Submittals * Timeliness of Submittal Reviews"
+        url: "https://www.csiresources.org/blogs/kevin-obeirne-pe-fcsi-ccs-ccca-cdt1/2022/01/14/shop-drawings-and-submittals-timeliness-of-submitt"
+        published: "2022-01-14"
+        quote: "many design professional teams with an average response time of 28 days"
+        verified: true
+    - low_days: 15
+      high_days: 15
+      day_type: not stated (treated as calendar)
+      low_weeks: 2.1
+      high_weeks: 2.1
+      kind: point
+      as_of: "2017-03"
+      basis: "initial review from the architect's or CM's receipt; resubmittals also 15 days"
+      scope: "university owner's Division 01 standard (MasterSpec-style)"
+      quality: moderate
+      source:
+        publisher: "Northwestern University Facilities"
+        title: "Design Guidelines 01 3300 Submittal Procedures (issued 03/29/2017)"
+        url: "https://northwestern.edu/facilities/docs/construction/design_guidelines/01_general_requirements/NU_01%203300%20-%20SUBMITTAL%20PROCEDURES.pdf"
+        published: "2017-03-29"
+        quote: "Initial Review: Allow 15 days for initial review of each submittal."
+        verified: true
+    - low_days: 21
+      high_days: 21
+      day_type: not stated (treated as calendar)
+      low_weeks: 3.0
+      high_weeks: 3.0
+      kind: point
+      as_of: "2017-03"
+      basis: "initial review when consultants, the owner or others review in sequence"
+      scope: "university owner's Division 01 standard (MasterSpec-style)"
+      quality: moderate
+      source:
+        publisher: "Northwestern University Facilities"
+        title: "Design Guidelines 01 3300 Submittal Procedures (issued 03/29/2017)"
+        url: "https://northwestern.edu/facilities/docs/construction/design_guidelines/01_general_requirements/NU_01%203300%20-%20SUBMITTAL%20PROCEDURES.pdf"
+        published: "2017-03-29"
+        quote: "Where sequential review of submittals by Architect's consultants, Owner, or other parties is indicated, allow 21 days for initial review of each submittal."
+        verified: true
+    - low_days: 5
+      high_days: 5
+      day_type: working
+      low_weeks: 1.0
+      high_weeks: 1.0
+      kind: point
+      as_of: "2024-08"
+      basis: "review and response time the contractor's schedule must allow"
+      scope: "municipal public works (California city)"
+      quality: moderate
+      source:
+        publisher: "City of San Bruno, CA"
+        title: "01 33 00 Submittal Procedures (Rev. 08/2024)"
+        url: "https://www.sanbruno.ca.gov/DocumentCenter/View/829/01-33-00-Submittal-Procedures-PDF"
+        published: "2024-08"
+        quote: "5 working days for review and response of submittal while not impacting Contractor’s schedule."
+        verified: true
+    - low_days: null
+      high_days: null
+      day_type: weeks
+      low_weeks: 2
+      high_weeks: 6
+      kind: range
+      as_of: "2026-07"
+      basis: "submittal and approval time to add before fabrication lead times"
+      scope: "commercial construction materials and equipment (contractor's planning allowance)"
+      quality: moderate
+      source:
+        publisher: "Terrapin Construction Group"
+        title: "Commercial Construction Material Lead Times in 2026"
+        url: "https://terrapincg.com/news/commercial-construction-material-lead-times-2026"
+        published: "2026-04-16"
+        quote: "Add 2 to 6 weeks for submittal and approval on top of every fabrication figure below."
+        verified: true
+        how_verified: "page updated 27 July 2026 (dateModified 2026-09-30)"
+  other_figures:
+    - low_days: 42
+      high_days: null
+      day_type: not stated (treated as calendar)
+      low_weeks: 6.0
+      high_weeks: null
+      kind: lower_bound
+      as_of: "2022-01"
+      basis: "documented average response times of some design teams"
+      scope: "worst observed cases ('grossly excessive' per the author)"
+      quality: moderate
+      why_not_used: "one-sided (42 or more days)"
+      source:
+        publisher: "Construction Specifications Institute (blog by Kevin O'Beirne, PE, FCSI)"
+        title: "Shop Drawings and Submittals * Timeliness of Submittal Reviews"
+        url: "https://www.csiresources.org/blogs/kevin-obeirne-pe-fcsi-ccs-ccca-cdt1/2022/01/14/shop-drawings-and-submittals-timeliness-of-submitt"
+        published: "2022-01-14"
+        quote: "42 or more days, average, to respond to contractors’ submittals"
+        verified: true
+  notes: "AIA A201-2017 sets no fixed period: the Architect acts per the approved submittal schedule or 'with reasonable promptness', and a 'day' is a calendar day unless otherwise defined (sample A201 hosted at https://www.rochesternh.gov/sites/g/files/vyhlif9211/f/bids/att_3_a201_2017_sample.pdf). The number of days is set in Division 01 (Section 01 33 00). Resubmittals normally get the same period again (UFGS; Northwestern). Typical contractual values: 10-15 working days (2-3 weeks); federal long projects 30 calendar or 30 working days; observed averages run about 4 weeks."
+
+price_indices:
+  - series_id: "PCU335313335313"
+    name: "Producer Price Index by Industry: Switchgear and Switchboard Apparatus Manufacturing"
+    units: "Index Jun 1985=100, not seasonally adjusted, monthly"
+    url: "https://fred.stlouisfed.org/series/PCU335313335313"
+    latest_value: 413.606
+    latest_period: "2026-10"
+    earlier_value: 364.494
+    earlier_period: "2025-10"
+    recent_values: {"2024-10": 326.087, "2026-01": 376.630, "2026-06": 394.815, "2026-07": 397.287, "2026-08": 410.085, "2026-09": 412.180}
+    last_updated: "2026-11-13"
+    source: "U.S. Bureau of Labor Statistics via FRED; values read from https://fred.stlouisfed.org/data/PCU335313335313.txt"
+    verified: true
+  - series_id: "PCU335311335311"
+    name: "Producer Price Index by Industry: Electric Power and Specialty Transformer Manufacturing"
+    units: "Index Jun 1981=100, not seasonally adjusted, monthly"
+    url: "https://fred.stlouisfed.org/series/PCU335311335311"
+    latest_value: 483.910
+    latest_period: "2026-10"
+    earlier_value: 458.356
+    earlier_period: "2025-10"
+    recent_values: {"2024-10": 432.642, "2026-01": 455.931, "2026-06": 456.602, "2026-07": 474.831, "2026-08": 478.291, "2026-09": 478.291}
+    last_updated: "2026-11-13"
+    source: "U.S. Bureau of Labor Statistics via FRED; values read from https://fred.stlouisfed.org/data/PCU335311335311.txt"
+    verified: true

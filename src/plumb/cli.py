@@ -155,6 +155,29 @@ def outbox_discard(draft_id: str):
 
 
 @app.command()
+def bench(
+    packages: list[str] = typer.Argument(None, help="Packages under data/packages (default: alpha beta)."),
+    saved: list[Path] = typer.Option(None, "--saved", help="Score saved review JSON files instead of running (one per package, in order)."),
+    fit: bool = typer.Option(False, help="Fit confidence calibration on the scored answers and save it."),
+    markdown: Path = typer.Option(None, help="Also write the results table as Markdown here."),
+):
+    """Score reviews against the answer keys: accuracy, citations, calibration, cost and time."""
+    from .bench import bench as run, to_markdown
+
+    packages = packages or ["alpha", "beta"]
+    if saved and len(saved) != len(packages):
+        raise typer.BadParameter("Give one --saved file per package.")
+    summary = run(packages, saved=saved, fit=fit)
+    table = to_markdown(summary)
+    if markdown:
+        markdown.parent.mkdir(parents=True, exist_ok=True)
+        markdown.write_text(table)
+        err.print(f"[green]wrote[/green] {markdown}")
+    print(table)
+    err.print("Details, including every error: out/bench/summary.json")
+
+
+@app.command()
 def web(port: int = 8000):
     """Open the review app at http://127.0.0.1:8000 (click any answer to see its source page)."""
     from .web.app import main

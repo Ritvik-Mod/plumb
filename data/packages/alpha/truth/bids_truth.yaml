@@ -1,0 +1,1116 @@
+# Ground truth for bid leveling - computed by scripts/make_bids.py from data/packages/manifest.yaml.
+# Do not edit by hand; re-run the script instead.
+package: alpha
+package_id: BP-26-01
+package_name: 480 V Low-Voltage Switchgear
+project: Project Alpha - Data Hall 1 & 2
+as_of: 2026-12-05
+rfq_file: rfq/BP-26-01_RFQ_LV_Switchgear.pdf
+bids_due: 2026-11-20
+planned_award: 2027-01-15
+requested_validity_days: 90
+leveling_policy:
+  plug_basis: median of OTHER bidders' explicit nonzero prices for the same scope item; lump-sum bidders contribute no explicit
+    prices; null when no basis exists (estimator input required)
+  leveled_total: base_total_stated + plugs for excluded and silent scope items
+  leveled_total_on_line_item_sum: shown only where the itemized prices do not add to the stated total
+  not_leveled: alternates; work the RFQ assigns to others; qualification adders (shown separately)
+scope_items:
+- id: S1
+  rfq_item: 1
+  name: Switchgear lineups SWGR-1A and SWGR-1B per Section 26 23 00 and drawings
+  explicit_prices:
+    A: 1716700
+    B: 1748400
+    C: 1668400
+    D: 1758950
+    F: 1716250
+  median_explicit_nonzero: 1716700
+  plugs_applied: {}
+- id: S2
+  rfq_item: 2
+  name: Freight to jobsite (FOB jobsite)
+  explicit_prices:
+    A: 18400
+    B: 21500
+    D: 21000
+    F: 19500
+  median_explicit_nonzero: 20250
+  plugs_applied:
+    C: 20250
+- id: S3
+  rfq_item: 3
+  name: Factory witness testing (owner attendance, 2 days)
+  explicit_prices:
+    A: 9500
+    B: 11000
+    C: 8500
+    D: 12000
+    F: 10500
+  median_explicit_nonzero: 10500
+  plugs_applied:
+    E: 10500
+- id: S4
+  rfq_item: 4
+  name: Field startup, testing and commissioning support (NETA ATS)
+  explicit_prices:
+    A: 46000
+    D: 52000
+    F: 44500
+  median_explicit_nonzero: 46000
+  plugs_applied:
+    B: 46000
+    C: 46000
+- id: S5
+  rfq_item: 5
+  name: Owner training, 8 hours on site
+  explicit_prices:
+    A: 6800
+    C: 5600
+    D: 7500
+  median_explicit_nonzero: 6800
+  plugs_applied:
+    B: 6800
+    F: 6800
+- id: S6
+  rfq_item: 6
+  name: Spare parts per 1.6.3
+  explicit_prices:
+    A: 14200
+    B: 15500
+    C: 6400
+    D: 15800
+  median_explicit_nonzero: 14850
+  plugs_applied:
+    F: 14850
+- id: S7
+  rfq_item: 7
+  name: O&M manuals and record drawings
+  explicit_prices: {}
+  median_explicit_nonzero: null
+  plugs_applied: {}
+- id: S8
+  rfq_item: 8
+  name: Extended warranty to 5 years
+  explicit_prices:
+    A: 31000
+    D: 35500
+    F: 33000
+  median_explicit_nonzero: 33000
+  plugs_applied:
+    C: 33000
+- id: S9
+  rfq_item: 9
+  name: Arc flash labels per the engineer's study
+  explicit_prices:
+    D: 3500
+  median_explicit_nonzero: 3500
+  plugs_applied: {}
+bidders:
+  A:
+    name: Ridgeline Power Systems
+    file: bids/A_Ridgeline_Proposal.pdf
+    format: pdf_letter
+    bid_date: 2026-11-19
+    pricing_structure: itemized
+    base_total_stated: 1842600
+    line_items_by_scope_id:
+      S1: 1716700
+      S2: 18400
+      S3: 9500
+      S4: 46000
+      S5: 6800
+      S6: 14200
+      S7: 0
+      S8: 31000
+      S9: 0
+    scope_status:
+      S1: priced
+      S2: priced
+      S3: priced
+      S4: priced
+      S5: priced
+      S6: priced
+      S7: included_no_separate_charge
+      S8: priced
+      S9: included_no_separate_charge
+    line_items_sum: 1842600
+    arithmetic_discrepancy: null
+    excluded_scope_ids: []
+    silent_scope_ids: []
+    exclusions_manifest:
+    - Unloading, rigging and setting (by others per RFQ)
+    qualifications: []
+    alternates: []
+    lead_time:
+      text: 36-40 weeks after receipt of approved submittals
+      weeks_low: 36
+      weeks_high: 40
+      basis: after_approved_submittals
+      submittal_turnaround_weeks: 3
+    validity:
+      days: 60
+      expiry_date: 2027-01-18
+      shorter_than_requested: true
+      expires_before_planned_award: false
+    escalation_clause:
+      present: false
+      text: Firm price (no escalation)
+    payment_terms: Net 30; 10% billable on approval of submittals, balance on shipment
+    freight_terms: FOB jobsite, freight included (Item 2)
+    warranty: 5 years from Substantial Completion
+    plugs: {}
+    leveled_total: 1842600
+    manifest_notes: Fully compliant bid. Submittal is compliant except O&M manuals deferred to shipment -> Approved as Noted.
+    schedule_check:
+      equipment_tag: SWGR-1A
+      required_on_job: 2028-01-10
+      assumptions: PO at planned award 2027-01-15; submittal turnaround as stated by bidder; 2-week Engineer review; ARO
+        lead times include submittals; 'unspecified' basis treated as after approval; transit ignored
+      forecast_ship_early: 2027-10-29
+      forecast_ship_late: 2027-11-26
+      margin_days_at_late: 45
+      status: on_time
+  B:
+    name: Halverson Electric Supply
+    file: bids/B_Halverson_Quote.eml
+    format: eml
+    bid_date: 2026-11-18
+    pricing_structure: itemized
+    base_total_stated: 1796400
+    line_items_by_scope_id:
+      S1: 1748400
+      S2: 21500
+      S3: 11000
+      S6: 15500
+      S7: 0
+      S8: 0
+      S9: 0
+    scope_status:
+      S1: priced
+      S2: priced
+      S3: priced
+      S4: excluded
+      S5: excluded
+      S6: priced
+      S7: included_no_separate_charge
+      S8: included_no_separate_charge
+      S9: included_no_separate_charge
+    line_items_sum: 1796400
+    arithmetic_discrepancy: null
+    excluded_scope_ids:
+    - S4
+    - S5
+    silent_scope_ids: []
+    exclusions_manifest:
+    - Field startup, testing and commissioning
+    - Owner training
+    qualifications: []
+    alternates: []
+    lead_time:
+      text: 42 weeks ARO
+      weeks_low: 42
+      weeks_high: 42
+      basis: ARO
+      submittal_turnaround_weeks: 4
+    validity:
+      days: 30
+      expiry_date: 2026-12-18
+      shorter_than_requested: true
+      expires_before_planned_award: true
+    escalation_clause:
+      present: true
+      text: Copper and steel surcharge will be applied at time of release per the manufacturer's metals index.
+    payment_terms: 25% deposit with order, balance Net 30
+    freight_terms: FOB jobsite, freight included
+    warranty: 5 years total, included at no charge
+    plugs:
+      S4: 46000
+      S5: 6800
+    leveled_total: 1849200
+    manifest_notes: Looks cheaper than A but levels higher after plugs. Validity expires before award -> flag.
+    schedule_check:
+      equipment_tag: SWGR-1A
+      required_on_job: 2028-01-10
+      assumptions: PO at planned award 2027-01-15; submittal turnaround as stated by bidder; 2-week Engineer review; ARO
+        lead times include submittals; 'unspecified' basis treated as after approval; transit ignored
+      forecast_ship_early: 2027-11-05
+      forecast_ship_late: 2027-11-05
+      margin_days_at_late: 66
+      status: on_time
+  C:
+    name: Meridian Switchgear Co.
+    file: bids/C_Meridian_Quote.pdf
+    format: pdf_table
+    bid_date: 2026-11-20
+    pricing_structure: itemized
+    base_total_stated: 1688900
+    line_items_by_scope_id:
+      S1: 1668400
+      S3: 8500
+      S5: 5600
+      S6: 6400
+      S7: 0
+      S9: 0
+    scope_status:
+      S1: priced
+      S2: excluded
+      S3: priced
+      S4: excluded
+      S5: priced
+      S6: priced
+      S7: included_no_separate_charge
+      S8: excluded
+      S9: included_no_separate_charge
+    line_items_sum: 1688900
+    arithmetic_discrepancy: null
+    excluded_scope_ids:
+    - S2
+    - S4
+    - S8
+    silent_scope_ids: []
+    exclusions_manifest:
+    - Freight (FOB factory, freight prepaid and add)
+    - Field startup and testing
+    - Extended warranty (standard 18 months only)
+    qualifications: []
+    alternates: []
+    lead_time:
+      text: 40-44 weeks after receipt of approved drawings
+      weeks_low: 40
+      weeks_high: 44
+      basis: after_approved_submittals
+      submittal_turnaround_weeks: 4
+    validity:
+      days: 45
+      expiry_date: 2027-01-04
+      shorter_than_requested: true
+      expires_before_planned_award: true
+    escalation_clause:
+      present: false
+      text: Firm price (no escalation)
+    payment_terms: Net 30
+    freight_terms: FOB factory (Fort Wayne, IN), freight prepaid and add
+    warranty: 18 months from date of shipment (standard); extended warranty not included
+    plugs:
+      S2: 20250
+      S4: 46000
+      S8: 33000
+    leveled_total: 1788150
+    manifest_notes: 'Cheapest on paper. Submittal DEVIATES: short-circuit rating 50 kA (spec 65 kA), aluminum bus with tin-plated
+      contacts (spec copper), arc-resistant Type 2 (spec Type 2B), no IR windows -> Revise and Resubmit.'
+    schedule_check:
+      equipment_tag: SWGR-1A
+      required_on_job: 2028-01-10
+      assumptions: PO at planned award 2027-01-15; submittal turnaround as stated by bidder; 2-week Engineer review; ARO
+        lead times include submittals; 'unspecified' basis treated as after approval; transit ignored
+      forecast_ship_early: 2027-12-03
+      forecast_ship_late: 2027-12-31
+      margin_days_at_late: 10
+      status: on_time
+  D:
+    name: Cobalt Electrical Distributors
+    file: bids/D_Cobalt_Proposal.pdf
+    format: pdf_proposal_with_alternates
+    bid_date: 2026-11-20
+    pricing_structure: itemized
+    base_total_stated: 1911250
+    line_items_by_scope_id:
+      S1: 1758950
+      S2: 21000
+      S3: 12000
+      S4: 52000
+      S5: 7500
+      S6: 15800
+      S7: 0
+      S8: 35500
+      S9: 3500
+    scope_status:
+      S1: priced
+      S2: priced
+      S3: priced
+      S4: priced
+      S5: priced
+      S6: priced
+      S7: included_no_separate_charge
+      S8: priced
+      S9: priced
+    line_items_sum: 1906250
+    arithmetic_discrepancy:
+      stated_total: 1911250
+      line_items_sum: 1906250
+      difference: 5000
+    excluded_scope_ids: []
+    silent_scope_ids: []
+    exclusions_manifest:
+    - Unloading, rigging and setting
+    qualifications: []
+    alternates:
+    - id: ALT-1
+      type: deduct
+      amount: -24000
+      description: delete infrared viewing windows
+      included_in_base: false
+    - id: ALT-2
+      type: add
+      amount: 18500
+      description: arc flash study by Cobalt
+      included_in_base: false
+    lead_time:
+      text: 30-32 weeks after approved submittals
+      weeks_low: 30
+      weeks_high: 32
+      basis: after_approved_submittals
+      submittal_turnaround_weeks: 2
+    validity:
+      days: 90
+      expiry_date: 2027-02-18
+      shorter_than_requested: false
+      expires_before_planned_award: false
+    escalation_clause:
+      present: false
+      text: Firm price (no escalation)
+    payment_terms: Net 30
+    freight_terms: FOB jobsite, freight included (Item 2)
+    warranty: 5 years from Substantial Completion
+    plugs: {}
+    leveled_total: 1911250
+    leveled_total_on_line_item_sum: 1906250
+    manifest_notes: 'Most expensive but fastest. Arithmetic error: line items sum to 1,906,250 but stated total is 1,911,250.'
+    schedule_check:
+      equipment_tag: SWGR-1A
+      required_on_job: 2028-01-10
+      assumptions: PO at planned award 2027-01-15; submittal turnaround as stated by bidder; 2-week Engineer review; ARO
+        lead times include submittals; 'unspecified' basis treated as after approval; transit ignored
+      forecast_ship_early: 2027-09-10
+      forecast_ship_late: 2027-09-24
+      margin_days_at_late: 108
+      status: on_time
+  E:
+    name: Trident Power Solutions
+    file: bids/E_Trident_Quote_SCANNED.pdf
+    format: pdf_scanned_image_only
+    bid_date: 2026-11-19
+    pricing_structure: lump_sum
+    base_total_stated: 1799000
+    line_items_by_scope_id: {}
+    scope_status:
+      S1: included_in_lump_sum
+      S2: included_in_lump_sum
+      S3: excluded
+      S4: included_in_lump_sum
+      S5: included_in_lump_sum
+      S6: included_in_lump_sum
+      S7: included_in_lump_sum
+      S8: included_in_lump_sum
+      S9: included_in_lump_sum
+    line_items_sum: null
+    arithmetic_discrepancy: null
+    excluded_scope_ids:
+    - S3
+    silent_scope_ids: []
+    exclusions_manifest:
+    - Factory witness testing
+    qualifications:
+    - Feeder breakers offered as fixed-mount molded case breakers in lieu of drawout power circuit breakers
+    alternates: []
+    lead_time:
+      text: 52-56 weeks after approval
+      weeks_low: 52
+      weeks_high: 56
+      basis: after_approved_submittals
+      submittal_turnaround_weeks: 6
+    validity:
+      days: 30
+      expiry_date: 2026-12-19
+      shorter_than_requested: true
+      expires_before_planned_award: true
+    escalation_clause:
+      present: true
+      text: Pricing is subject to the manufacturer's price in effect at the time of release.
+    payment_terms: Net 45
+    freight_terms: FOB jobsite, freight included
+    warranty: 5 years, parts and labor
+    plugs:
+      S3: 10500
+    leveled_total: 1809500
+    manifest_notes: Qualification deviates from spec (drawout required). Long lead time -> late.
+    schedule_check:
+      equipment_tag: SWGR-1A
+      required_on_job: 2028-01-10
+      assumptions: PO at planned award 2027-01-15; submittal turnaround as stated by bidder; 2-week Engineer review; ARO
+        lead times include submittals; 'unspecified' basis treated as after approval; transit ignored
+      forecast_ship_early: 2028-03-10
+      forecast_ship_late: 2028-04-07
+      margin_days_at_late: -88
+      status: late
+  F:
+    name: Bluegrass Electrical Supply
+    file: bids/F_Bluegrass_Bid_Form.xlsx
+    format: xlsx_bid_form
+    bid_date: 2026-11-20
+    pricing_structure: itemized
+    base_total_stated: 1823750
+    line_items_by_scope_id:
+      S1: 1716250
+      S2: 19500
+      S3: 10500
+      S4: 44500
+      S7: 0
+      S8: 33000
+      S9: 0
+    scope_status:
+      S1: priced
+      S2: priced
+      S3: priced
+      S4: priced
+      S5: silent
+      S6: silent
+      S7: included_no_separate_charge
+      S8: priced
+      S9: included_no_separate_charge
+    line_items_sum: 1823750
+    arithmetic_discrepancy: null
+    excluded_scope_ids: []
+    silent_scope_ids:
+    - S5
+    - S6
+    exclusions_manifest: []
+    qualifications: []
+    alternates: []
+    lead_time:
+      text: 44 weeks after approved submittals
+      weeks_low: 44
+      weeks_high: 44
+      basis: after_approved_submittals
+      submittal_turnaround_weeks: 4
+    validity:
+      days: 90
+      expiry_date: 2027-02-18
+      shorter_than_requested: false
+      expires_before_planned_award: false
+    escalation_clause:
+      present: false
+      text: Firm price (no escalation)
+    payment_terms: Net 30
+    freight_terms: FOB jobsite
+    warranty: 5 years (Item 8)
+    plugs:
+      S5: 6800
+      S6: 14850
+    leveled_total: 1845400
+    manifest_notes: Silent items must become clarification questions, not assumed included.
+    schedule_check:
+      equipment_tag: SWGR-1A
+      required_on_job: 2028-01-10
+      assumptions: PO at planned award 2027-01-15; submittal turnaround as stated by bidder; 2-week Engineer review; ARO
+        lead times include submittals; 'unspecified' basis treated as after approval; transit ignored
+      forecast_ship_early: 2027-12-31
+      forecast_ship_late: 2027-12-31
+      margin_days_at_late: 10
+      status: on_time
+ranking:
+- rank: 1
+  bidder: C
+  name: Meridian Switchgear Co.
+  leveled_total: 1788150
+  base_total_stated: 1688900
+  plugs_total: 99250
+- rank: 2
+  bidder: E
+  name: Trident Power Solutions
+  leveled_total: 1809500
+  base_total_stated: 1799000
+  plugs_total: 10500
+- rank: 3
+  bidder: A
+  name: Ridgeline Power Systems
+  leveled_total: 1842600
+  base_total_stated: 1842600
+  plugs_total: 0
+- rank: 4
+  bidder: F
+  name: Bluegrass Electrical Supply
+  leveled_total: 1845400
+  base_total_stated: 1823750
+  plugs_total: 21650
+- rank: 5
+  bidder: B
+  name: Halverson Electric Supply
+  leveled_total: 1849200
+  base_total_stated: 1796400
+  plugs_total: 52800
+- rank: 6
+  bidder: D
+  name: Cobalt Electrical Distributors
+  leveled_total: 1911250
+  base_total_stated: 1911250
+  plugs_total: 0
+manifest_ranking_hint: 'C lowest leveled, then E, A, F, B, D. Recommended award: A (compliant, on time).'
+recommended_award:
+  bidder: A
+  reason: lowest compliant bid that holds the required-on-job date and is valid at award (C, E deviate or lapse; F carries
+    silent items; B lapses before award)
+exclusion_qualification_sentences:
+- bidder: A
+  text: We take no exceptions to Section 26 23 00.
+  type: clarification
+  scope_id: null
+  note: statement of compliance
+  file: bids/A_Ridgeline_Proposal.pdf
+  location:
+    page: 1
+- bidder: A
+  text: Prices are in U.S. dollars and do not include sales or use tax, per the RFQ.
+  type: commercial_qualification
+  scope_id: null
+  note: consistent with RFQ (Owner furnishes a tax exemption certificate)
+  file: bids/A_Ridgeline_Proposal.pdf
+  location:
+    page: 1
+- bidder: A
+  text: Prices are firm through final shipment and are not subject to escalation.
+  type: clarification
+  scope_id: null
+  note: firm price - no escalation clause
+  file: bids/A_Ridgeline_Proposal.pdf
+  location:
+    page: 2
+- bidder: A
+  text: This proposal is valid for sixty (60) days from the date above.
+  type: commercial_qualification
+  scope_id: null
+  note: validity shorter than the 90 days requested
+  file: bids/A_Ridgeline_Proposal.pdf
+  location:
+    page: 2
+- bidder: A
+  text: Ten percent (10%) of the order value is billable upon approval of submittals; the balance is billable upon shipment,
+    Net 30 days.
+  type: commercial_qualification
+  scope_id: null
+  note: progress billing on submittal approval
+  file: bids/A_Ridgeline_Proposal.pdf
+  location:
+    page: 2
+- bidder: A
+  text: Not included; the Owner's exemption certificate will be required with the purchase order.
+  type: commercial_qualification
+  scope_id: null
+  note: consistent with RFQ (Owner furnishes a tax exemption certificate)
+  file: bids/A_Ridgeline_Proposal.pdf
+  location:
+    page: 2
+- bidder: A
+  text: Final O&M manuals and record drawings will be furnished at time of shipment; preliminary O&M data will be included
+    with the submittal.
+  type: clarification
+  scope_id: S7
+  note: O&M manuals deferred to shipment
+  file: bids/A_Ridgeline_Proposal.pdf
+  location:
+    page: 3
+- bidder: A
+  text: Owner travel and lodging for the factory witness test are by the Owner, per the RFQ.
+  type: clarification
+  scope_id: S3
+  note: consistent with RFQ A.4
+  file: bids/A_Ridgeline_Proposal.pdf
+  location:
+    page: 3
+- bidder: A
+  text: Field service in Item 4 includes manufacturer's supervision of shipping-split assembly and bus splicing by the Electrical
+    Contractor.
+  type: clarification
+  scope_id: S4
+  note: splice and assembly labor by the EC under manufacturer supervision; installation is by others per RFQ A.4, so not
+    a scope gap
+  file: bids/A_Ridgeline_Proposal.pdf
+  location:
+    page: 3
+- bidder: A
+  text: Unloading, rigging and setting of the switchgear are excluded and are by the Electrical Contractor per the RFQ.
+  type: by_others
+  scope_id: null
+  note: by others per RFQ A.4 - not a scope gap
+  file: bids/A_Ridgeline_Proposal.pdf
+  location:
+    page: 3
+- bidder: A
+  text: This proposal is subject to Ridgeline Power Systems Standard Terms and Conditions of Sale, Form RPS-T&C-07 (rev.
+    2025), copy available on request.
+  type: boilerplate
+  scope_id: null
+  file: bids/A_Ridgeline_Proposal.pdf
+  location:
+    page: 3
+- bidder: A
+  text: Seller's total liability shall not exceed the order value, and Seller shall not be liable for consequential, incidental
+    or indirect damages, including loss of use or revenue.
+  type: boilerplate
+  scope_id: null
+  file: bids/A_Ridgeline_Proposal.pdf
+  location:
+    page: 3
+- bidder: A
+  text: Orders cancelled after release to manufacturing are subject to cancellation charges for work performed and materials
+    committed.
+  type: boilerplate
+  scope_id: null
+  file: bids/A_Ridgeline_Proposal.pdf
+  location:
+    page: 3
+- bidder: A
+  text: Title and risk of loss pass to Buyer upon delivery at the jobsite.
+  type: boilerplate
+  scope_id: null
+  note: consistent with FOB jobsite
+  file: bids/A_Ridgeline_Proposal.pdf
+  location:
+    page: 3
+- bidder: A
+  text: Delays caused by events beyond Seller's reasonable control shall extend the shipment schedule by the period of the
+    delay.
+  type: boilerplate
+  scope_id: null
+  note: force majeure
+  file: bids/A_Ridgeline_Proposal.pdf
+  location:
+    page: 3
+- bidder: B
+  text: Start-up, field testing and commissioning are not included.
+  type: scope_exclusion
+  scope_id: S4
+  file: bids/B_Halverson_Quote.eml
+  location:
+    body_line: 23
+- bidder: B
+  text: Owner training is not included.
+  type: scope_exclusion
+  scope_id: S5
+  file: bids/B_Halverson_Quote.eml
+  location:
+    body_line: 25
+- bidder: B
+  text: Copper and steel surcharge will be applied at time of release per the manufacturer's metals index.
+  type: commercial_qualification
+  scope_id: null
+  note: escalation clause
+  file: bids/B_Halverson_Quote.eml
+  location:
+    body_lines:
+    - 26
+    - 27
+- bidder: B
+  text: Pricing is valid for 30 days.
+  type: commercial_qualification
+  scope_id: null
+  note: validity shorter than 90 days requested; expires before planned award
+  file: bids/B_Halverson_Quote.eml
+  location:
+    body_line: 28
+- bidder: B
+  text: 'Terms: 25% deposit with order, balance Net 30.'
+  type: commercial_qualification
+  scope_id: null
+  note: deposit required
+  file: bids/B_Halverson_Quote.eml
+  location:
+    body_line: 29
+- bidder: B
+  text: Halverson standard terms and conditions of sale apply.
+  type: boilerplate
+  scope_id: null
+  file: bids/B_Halverson_Quote.eml
+  location:
+    body_line: 31
+- bidder: B
+  text: Engineered equipment is non-cancellable and non-returnable once released to the factory.
+  type: boilerplate
+  scope_id: null
+  file: bids/B_Halverson_Quote.eml
+  location:
+    body_lines:
+    - 31
+    - 33
+- bidder: C
+  text: FOB FACTORY - FORT WAYNE, IN FREIGHT PREPAID & ADD
+  type: scope_exclusion
+  scope_id: S2
+  note: quote header fields FOB and FREIGHT; detailed in note 6 on page 2
+  file: bids/C_Meridian_Quote.pdf
+  location:
+    page: 1
+- bidder: C
+  text: CUSTOMER TRAVEL & LIVING BY OTHERS
+  type: clarification
+  scope_id: S3
+  note: consistent with RFQ A.4 (Owner travel by the Owner)
+  file: bids/C_Meridian_Quote.pdf
+  location:
+    page: 1
+- bidder: C
+  text: QUOTATION SUBJECT TO THE TERMS, CONDITIONS AND NOTES ON PAGE 2, WHICH FORM PART OF THIS QUOTATION.
+  type: boilerplate
+  scope_id: null
+  note: incorporates the page 2 notes, where the freight, start-up and warranty exclusions sit
+  file: bids/C_Meridian_Quote.pdf
+  location:
+    page: 1
+- bidder: C
+  text: Lead times are current as of quotation date and are confirmed at order entry.
+  type: commercial_qualification
+  scope_id: null
+  note: lead time is not firm until order entry
+  file: bids/C_Meridian_Quote.pdf
+  location:
+    page: 2
+- bidder: C
+  text: Prices are firm for orders released within the quotation validity.
+  type: clarification
+  scope_id: null
+  note: firm only within the 45-day validity, which ends before the planned award
+  file: bids/C_Meridian_Quote.pdf
+  location:
+    page: 2
+- bidder: C
+  text: Quotation is valid for 45 days from the date above.
+  type: commercial_qualification
+  scope_id: null
+  note: validity shorter than 90 days requested; expires before planned award
+  file: bids/C_Meridian_Quote.pdf
+  location:
+    page: 2
+- bidder: C
+  text: Payment terms are Net 30 days from date of invoice, subject to credit approval.
+  type: commercial_qualification
+  scope_id: null
+  note: Net 30, subject to credit approval
+  file: bids/C_Meridian_Quote.pdf
+  location:
+    page: 2
+- bidder: C
+  text: Shipment is FOB factory, Fort Wayne, Indiana; freight is prepaid and added to the invoice.
+  type: scope_exclusion
+  scope_id: S2
+  note: freight not in price (FOB factory, prepaid & add)
+  file: bids/C_Meridian_Quote.pdf
+  location:
+    page: 2
+- bidder: C
+  text: Field start-up and testing are not included; Meridian field service is available at prevailing rates.
+  type: scope_exclusion
+  scope_id: S4
+  file: bids/C_Meridian_Quote.pdf
+  location:
+    page: 2
+- bidder: C
+  text: Factory witness test (LN 30) is two (2) consecutive days; customer travel and living expenses are by others.
+  type: clarification
+  scope_id: S3
+  note: consistent with RFQ A.4 (Owner travel by the Owner)
+  file: bids/C_Meridian_Quote.pdf
+  location:
+    page: 2
+- bidder: C
+  text: Training (LN 40) is one 8-hour session on site during normal working hours, Monday through Friday.
+  type: clarification
+  scope_id: S5
+  note: weekday working hours only
+  file: bids/C_Meridian_Quote.pdf
+  location:
+    page: 2
+- bidder: C
+  text: Warranty is Meridian's standard eighteen (18) months from date of shipment; extended warranty is not included.
+  type: scope_exclusion
+  scope_id: S8
+  note: standard 18-month warranty only
+  file: bids/C_Meridian_Quote.pdf
+  location:
+    page: 2
+- bidder: C
+  text: If shipment is delayed at Buyer's request more than 30 days beyond the scheduled ship date, storage charges of 1.5%
+    of the order value per month apply.
+  type: boilerplate
+  scope_id: null
+  file: bids/C_Meridian_Quote.pdf
+  location:
+    page: 2
+- bidder: C
+  text: Meridian's standard terms and conditions of sale apply and take precedence over any conflicting purchase order terms.
+  type: boilerplate
+  scope_id: null
+  file: bids/C_Meridian_Quote.pdf
+  location:
+    page: 2
+- bidder: C
+  text: Seller shall not be liable for liquidated, consequential or delay damages.
+  type: boilerplate
+  scope_id: null
+  file: bids/C_Meridian_Quote.pdf
+  location:
+    page: 2
+- bidder: C
+  text: Cancellation after release to manufacturing is subject to charges based on the stage of completion, up to 100% of
+    the order value.
+  type: boilerplate
+  scope_id: null
+  file: bids/C_Meridian_Quote.pdf
+  location:
+    page: 2
+- bidder: C
+  text: Sales tax is not included; a tax exemption certificate is required prior to invoicing.
+  type: commercial_qualification
+  scope_id: null
+  note: consistent with RFQ (Owner exemption)
+  file: bids/C_Meridian_Quote.pdf
+  location:
+    page: 2
+- bidder: C
+  text: Quantities and ratings of feeder breakers are per the one-line diagrams listed above; changes after order entry
+    are subject to price and schedule adjustment.
+  type: boilerplate
+  scope_id: null
+  note: change clause
+  file: bids/C_Meridian_Quote.pdf
+  location:
+    page: 2
+- bidder: C
+  text: Seismic certification, special paint colors and witness of design tests are not offered unless listed above.
+  type: boilerplate
+  scope_id: null
+  note: 'not a scope gap: the project edition of 26 23 00 deletes seismic qualification, standard light gray meets the paint
+    requirement, and witnessing of design tests is not required'
+  file: bids/C_Meridian_Quote.pdf
+  location:
+    page: 2
+- bidder: C
+  text: This quotation becomes a contract only upon Meridian's written acknowledgment of Buyer's order.
+  type: boilerplate
+  scope_id: null
+  file: bids/C_Meridian_Quote.pdf
+  location:
+    page: 2
+- bidder: C
+  text: Buyer's order constitutes acceptance of these terms.
+  type: boilerplate
+  scope_id: null
+  note: seller's terms govern over the purchase order
+  file: bids/C_Meridian_Quote.pdf
+  location:
+    page: 2
+- bidder: C
+  text: Title and risk of loss pass to Buyer upon delivery to the carrier at Seller's plant.
+  type: commercial_qualification
+  scope_id: S2
+  note: consequence of FOB factory terms
+  file: bids/C_Meridian_Quote.pdf
+  location:
+    page: 2
+- bidder: C
+  text: Changes requested by Buyer after drawing approval may result in price and schedule adjustment.
+  type: boilerplate
+  scope_id: null
+  file: bids/C_Meridian_Quote.pdf
+  location:
+    page: 2
+- bidder: C
+  text: Engineered-to-order equipment is not returnable.
+  type: boilerplate
+  scope_id: null
+  file: bids/C_Meridian_Quote.pdf
+  location:
+    page: 2
+- bidder: C
+  text: Seller is not responsible for delays caused by events beyond its reasonable control, including supplier allocation
+    of breakers, trip units and copper.
+  type: commercial_qualification
+  scope_id: null
+  note: force majeure widened to cover supplier allocation of breakers, trip units and copper; shifts delivery risk to the
+    buyer
+  file: bids/C_Meridian_Quote.pdf
+  location:
+    page: 2
+- bidder: C
+  text: The laws of the State of Indiana govern this quotation and any resulting order.
+  type: boilerplate
+  scope_id: null
+  note: Indiana law; the project is in Ohio
+  file: bids/C_Meridian_Quote.pdf
+  location:
+    page: 2
+- bidder: D
+  text: Alternates are listed for the Owner's consideration and are not included in the Base Bid.
+  type: clarification
+  scope_id: null
+  note: alternates sit outside the base bid
+  file: bids/D_Cobalt_Proposal.pdf
+  location:
+    page: 1
+- bidder: D
+  text: 'Rev. 1 (11/20/2026): Item 6 revised to suit the spare parts list in spec paragraph 1.6.3.'
+  type: clarification
+  scope_id: S6
+  note: revision note; the stated total (1,911,250) does not equal the line-item sum (1,906,250), consistent with the total
+    not being updated after this revision
+  file: bids/D_Cobalt_Proposal.pdf
+  location:
+    page: 2
+- bidder: D
+  text: 'Alternate No. 1 – DEDUCT $24,000: Delete infrared viewing windows from all switchgear sections.'
+  type: alternate
+  scope_id: null
+  note: ALT-1 deduct; not in base bid
+  file: bids/D_Cobalt_Proposal.pdf
+  location:
+    page: 3
+- bidder: D
+  text: 'Alternate No. 2 – ADD $18,500: Short-circuit, coordination and arc flash study performed by Cobalt''s engineering
+    services group.'
+  type: alternate
+  scope_id: null
+  note: ALT-2 add; not in base bid; not the same as Item 9 labels
+  file: bids/D_Cobalt_Proposal.pdf
+  location:
+    page: 3
+- bidder: D
+  text: Unloading, rigging and setting of equipment at the jobsite.
+  type: by_others
+  scope_id: null
+  note: by others per RFQ A.4 - not a scope gap
+  file: bids/D_Cobalt_Proposal.pdf
+  location:
+    page: 3
+- bidder: D
+  text: Arc flash labels (Item 9) will be printed from the Engineer of Record's final study; label data is required eight
+    (8) weeks before shipment.
+  type: clarification
+  scope_id: S9
+  file: bids/D_Cobalt_Proposal.pdf
+  location:
+    page: 3
+- bidder: D
+  text: The factory acceptance test will be held at the Corvane assembly plant in Lebanon, Tennessee; Owner travel is by
+    the Owner.
+  type: clarification
+  scope_id: S3
+  note: consistent with RFQ A.4
+  file: bids/D_Cobalt_Proposal.pdf
+  location:
+    page: 3
+- bidder: D
+  text: Firm; no escalation.
+  type: clarification
+  scope_id: null
+  note: firm price
+  file: bids/D_Cobalt_Proposal.pdf
+  location:
+    page: 3
+- bidder: D
+  text: Cobalt Electrical Distributors Terms and Conditions of Sale, rev. 03/2025.
+  type: boilerplate
+  scope_id: null
+  file: bids/D_Cobalt_Proposal.pdf
+  location:
+    page: 3
+- bidder: E
+  text: Factory witness testing is excluded.
+  type: scope_exclusion
+  scope_id: S3
+  file: bids/E_Trident_Quote_SCANNED.pdf
+  location:
+    page: 1
+    note: scanned image; no text layer
+- bidder: E
+  text: Quotation valid 30 days.
+  type: commercial_qualification
+  scope_id: null
+  note: validity shorter than 90 days requested; expires before planned award
+  file: bids/E_Trident_Quote_SCANNED.pdf
+  location:
+    page: 1
+    note: scanned image; no text layer
+- bidder: E
+  text: 'Terms: Net 45 days.'
+  type: commercial_qualification
+  scope_id: null
+  note: Net 45 vs Net 30 preferred
+  file: bids/E_Trident_Quote_SCANNED.pdf
+  location:
+    page: 1
+    note: scanned image; no text layer
+- bidder: E
+  text: Feeder breakers are offered as fixed-mount molded case circuit breakers in lieu of drawout power circuit breakers.
+  type: technical_qualification
+  scope_id: S1
+  note: deviates from spec (drawout power circuit breakers required)
+  file: bids/E_Trident_Quote_SCANNED.pdf
+  location:
+    page: 2
+    note: scanned image; no text layer
+- bidder: E
+  text: Pricing is subject to the manufacturer's price in effect at the time of release.
+  type: commercial_qualification
+  scope_id: null
+  note: escalation clause
+  file: bids/E_Trident_Quote_SCANNED.pdf
+  location:
+    page: 2
+    note: scanned image; no text layer
+- bidder: E
+  text: Trident standard terms and conditions of sale apply; Buyer's purchase order terms and conditions do not apply unless
+    accepted in writing by Trident.
+  type: boilerplate
+  scope_id: null
+  file: bids/E_Trident_Quote_SCANNED.pdf
+  location:
+    page: 2
+    note: scanned image; no text layer
+- bidder: E
+  text: Quotation valid thirty (30) days from date of quotation.
+  type: commercial_qualification
+  scope_id: null
+  note: repeats the 30-day validity on page 1
+  file: bids/E_Trident_Quote_SCANNED.pdf
+  location:
+    page: 2
+    note: scanned image; no text layer
+- bidder: E
+  text: Payment terms Net 45 days from date of invoice, subject to credit approval.
+  type: commercial_qualification
+  scope_id: null
+  note: repeats Net 45 on page 1
+  file: bids/E_Trident_Quote_SCANNED.pdf
+  location:
+    page: 2
+    note: scanned image; no text layer
+- bidder: F
+  text: No exceptions taken to Section 26 23 00.
+  type: clarification
+  scope_id: null
+  note: statement of compliance
+  file: bids/F_Bluegrass_Bid_Form.xlsx
+  location:
+    cell: '''Bid Form''!C32'
+- bidder: F
+  text: Pricing is firm.
+  type: clarification
+  scope_id: null
+  note: firm price
+  file: bids/F_Bluegrass_Bid_Form.xlsx
+  location:
+    cell: '''Bid Form''!C32'
+sentence_types:
+  scope_exclusion: removes an RFQ scope item from the price (scope_id set)
+  technical_qualification: deviation from the specification
+  commercial_qualification: escalation, short validity, deposit/advance, tax, payment, lead-time basis or widened force-majeure
+    conditions
+  by_others: excludes work the RFQ already assigns to others (no plug)
+  clarification: clarifies or conditions scope without removing it (firm-price statements, revision notes, pointers to fine
+    print)
+  alternate: voluntary alternate, not in the base bid
+  boilerplate: standard terms of sale (liability, cancellation, returns, storage, precedence, force majeure, governing law);
+    not a scope gap
+sentence_scoring_note: scope_exclusion, technical_qualification, commercial_qualification, by_others and alternate entries
+  are the ones an extractor should find; clarification and boilerplate entries are listed so that extracting them is not
+  counted as a false positive.
