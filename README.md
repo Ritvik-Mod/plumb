@@ -52,6 +52,13 @@ To review your own package with the CLI, point `plumb review` at a directory con
 available `rfq/`, `spec/`, `submittals/` and `schedule/` folders. In the web app, choose a sample or upload your
 documents. Review the award and handoff, compare bids, and open citations before approving any drafts.
 
+Use the leveling sheet to isolate one bidder, unpriced scope gaps, or unverified quotes. In submittal
+reviews, filter down to critical requirements or findings that need a person's attention. The workbook
+download includes the decision and handoff, source quotes and verification status, and the basis for
+each price adjustment. Dashboard and benchmark reviews record source file fingerprints. If a source
+changes, the dashboard keeps the saved quote visible and asks you to run a new review before verifying
+the replacement file.
+
 Offline replay requires a matching `replay/llm.sqlite` recording or responses in the local cache. The repo
 currently has no recorded model run. To open a completed CLI review in the web app, save it under the
 package name, for example `uv run plumb review data/packages/alpha --out out/reviews/alpha.json`.
@@ -162,6 +169,7 @@ company, person, address (`.example`) and phone number (555) in the samples is f
 - The delivery simulation uses fixed industry ranges for review, resubmittal and shipping times,
   not a company's own history.
 - Live reviews can take several minutes when rate-limited. Repeated runs can reuse matching cached model responses.
+- Overlapping model requests with the same inputs and output budget share one provider call within a Plumb process.
 - Scanned documents are read by the model. Totals are read twice, but handwriting is out of scope.
 
 ## Develop
@@ -171,6 +179,10 @@ uv run pytest                     # unit and integration tests, no key needed
 uv run plumb bench                # score live runs against the answer keys
 uv run plumb bench alpha --saved out/reviews/alpha.json   # score a saved review
 ```
+
+Benchmark coverage includes every submittal and expected finding in the answer key. The report shows
+end-to-end verdict accuracy alongside accuracy excluding abstentions, so missed documents, missing
+citations, and handoffs are visible in the scorecard.
 
 ```
 src/plumb/

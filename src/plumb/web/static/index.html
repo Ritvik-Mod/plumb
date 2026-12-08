@@ -7,93 +7,159 @@
 <style>
 :root {
   color-scheme: light;
-  --page: #eff3f7; --surface-1: #ffffff; --surface-2: #f4f7fa;
-  --text-primary: #17263b; --text-secondary: #4b5c70; --grid: #e8edf2; --axis: #a4b2c2;
-  --border: #d8e1ea; --border-control: #99a9bc;
-  --brand: #173956; --brand-text: #ffffff; --accent: #155a92; --accent-soft: #eaf3fb;
-  --series-1: #2379c1; --series-2: #bd5a20;
-  --good: #15723f; --warning: #fbb315; --serious: #a44717; --critical: #a62d40; --good-text: #106439; --error-text: #a62d40;
-  --hl: rgba(255,196,0,0.35);
-  --radius: 12px;
-  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --page: #f3f2eb; --surface-1: #fffefa; --surface-2: #f6f5ef;
+  --text-primary: #172821; --text-secondary: #526159; --grid: #e4e7dc; --axis: #87968c;
+  --border: #dce1d6; --border-control: #a4b2a6;
+  --rail: #152622; --rail-text: #b9ccc1; --rail-bright: #f2f7ef; --rail-border: #3b5046;
+  --rail-selected: #2a4338; --lime: #d9eb83;
+  --accent: #21634e; --accent-soft: #e7f0e7; --button: #26624e; --button-text: #fff;
+  --decision: #193c31; --decision-end: #254c3c; --decision-text: #f7faff;
+  --decision-muted: #c5d9c9; --decision-line: #537062;
+  --series-1: #237b60; --series-2: #a8562e; --chart-select: #e5f0e5;
+  --good: #236647; --warning: #d8a841; --serious: #9c481d; --critical: #9f3349;
+  --good-text: #1d6a49; --error-text: #923047; --warning-soft: #f8efd9;
+  --hl: #f7e2a5; --shadow: 0 1px 2px #142d1b08, 0 10px 24px #293c1310;
+  --radius: 16px; --rail-width: 218px;
+  --body-font: "Inter", "Aptos", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --display-font: "Iowan Old Style", "Georgia", ui-serif, serif;
+  font-family: var(--body-font);
 }
 @media (prefers-color-scheme: dark) {
-  :root:where(:not([data-theme="light"])) {
+  :root {
     color-scheme: dark;
-    --page: #111923; --surface-1: #1a2532; --surface-2: #212e3c;
-    --text-primary: #edf4fb; --text-secondary: #b1c0d0; --grid: #324255; --axis: #697b91;
-    --border: #36465a; --border-control: #71859b;
-    --brand: #122333; --brand-text: #ffffff; --accent: #9ed2ff; --accent-soft: #223b53;
-    --series-1: #58aaf0; --series-2: #f78a51; --good-text: #7bdb9f; --error-text: #ff99a7;
-    --hl: rgba(255,196,0,0.28);
+    --page: #131b18; --surface-1: #1d2923; --surface-2: #26342c;
+    --text-primary: #edf3ec; --text-secondary: #b1c0b5; --grid: #38483d; --axis: #839789;
+    --border: #394c3f; --border-control: #708777;
+    --rail: #11211b; --rail-text: #b8cbbf; --rail-bright: #f2f7ef; --rail-border: #385044;
+    --rail-selected: #2a4538; --lime: #d9ec86;
+    --accent: #a1d3b3; --accent-soft: #294437; --button: #a9d4b3; --button-text: #182820;
+    --decision: #245041; --decision-end: #2c5544; --decision-text: #f8fff8;
+    --decision-muted: #d1e0d5; --decision-line: #668878;
+    --series-1: #81c9a4; --series-2: #eeaa77; --chart-select: #2b493b;
+    --good-text: #97dcb3; --error-text: #ffa8b3; --warning-soft: #463a25;
+    --hl: #624f20; --shadow: 0 1px 2px #0002, 0 10px 24px #0002;
   }
 }
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--page); color: var(--text-primary); font-size: 14px; line-height: 1.45; }
-a { color: var(--accent); text-underline-offset: 3px; }
+body { margin: 0; background: var(--page); color: var(--text-primary); font-size: 14px; line-height: 1.55; }
+a { color: var(--accent); text-underline-offset: 4px; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 [hidden] { display: none !important; }
-.skip-link { position: fixed; top: 8px; left: 8px; z-index: 6; padding: 8px 12px; background: var(--surface-1); transform: translateY(-200%); }
+.skip-link { position: fixed; top: 8px; left: 8px; z-index: 8; padding: 8px 12px; border-radius: 7px; background: var(--surface-1); transform: translateY(-200%); }
 .skip-link:focus { transform: none; }
-header { background: var(--surface-1); border-bottom: 1px solid var(--border); }
-.brandbar { background: var(--brand); color: var(--brand-text); }
-.bar, .workbench { max-width: 1240px; margin: 0 auto; padding: 12px 24px; }
-.bar, .toolbar { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
-.brand { display: flex; align-items: baseline; column-gap: 10px; flex-wrap: wrap; margin: 0; font-size: 20px; letter-spacing: -0.02em; }
-.brand small { font-weight: 400; color: #c7d8e7; font-size: 13px; letter-spacing: 0; }
-.mode { font-size: 12px; color: #e0ebf4; white-space: nowrap; }
-.toolbar label { font-weight: 600; }
-.toolbar select { min-width: min(180px, 100%); max-width: min(360px, 100%); }
-select, button, input { font: inherit; }
-select, button, input[type="date"] { min-height: 36px; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--border-control); background: var(--surface-1); color: var(--text-primary); }
-button { cursor: pointer; padding-inline: 12px; }
-button:hover { border-color: var(--accent); background: var(--accent-soft); }
-button.primary { background: var(--accent); color: var(--surface-1); border-color: transparent; font-weight: 650; }
-button.primary:hover { filter: brightness(.9); }
-button:disabled, select:disabled, input:disabled { opacity: .55; cursor: default; }
 .spacer { flex: 1; }
-.inputs { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; margin-top: 8px; }
+.workspace { display: grid; grid-template-columns: var(--rail-width) minmax(0, 1fr); min-height: 100vh; }
+.workspace-rail {
+  position: sticky; top: 0; height: 100dvh; z-index: 5; display: flex; flex-direction: column;
+  padding: 26px 15px 19px; background: var(--rail); color: var(--rail-bright); min-width: 0; overflow: auto;
+}
+.rail-brand { display: flex; align-items: center; gap: 11px; padding: 0 7px; }
+.brand-mark { flex: 0 0 37px; height: 37px; border-radius: 9px; background: var(--lime); color: var(--rail); position: relative; }
+.brand-mark::before { content: ""; position: absolute; inset: 8px auto 8px 18px; border-left: 1.5px solid currentColor; }
+.brand-mark::after { content: ""; position: absolute; inset: 16px auto auto 14px; width: 8px; height: 8px; border: 1.5px solid currentColor; background: var(--lime); transform: rotate(45deg); }
+.brand { margin: 0; font-size: 22px; line-height: 1; font-weight: 720; letter-spacing: -.055em; }
+.brand small { display: block; margin-top: 5px; color: var(--rail-text); font-size: 10px; font-weight: 530; letter-spacing: .025em; }
+.rail-nav-slot { margin-top: 29px; }
+.rail-nav-slot:empty { display: none; }
+.review-nav { display: grid; gap: 3px; }
+.review-nav a {
+  display: flex; align-items: center; gap: 11px; min-height: 40px; padding: 7px 11px;
+  color: var(--rail-text); font-size: 13px; line-height: 1.2; font-weight: 550; text-decoration: none;
+  border-left: 2px solid transparent; border-radius: 7px; white-space: nowrap;
+}
+.review-nav a:hover { color: var(--rail-bright); background: var(--rail-selected); }
+.review-nav a[aria-current] { color: var(--rail-bright); background: var(--rail-selected); border-color: var(--lime); }
+.workspace-rail :focus-visible { outline-color: var(--lime); outline-offset: -1px; }
+.nav-icon { font-size: 16px; line-height: 1; width: 15px; text-align: center; color: var(--lime); flex: none; }
+.mode {
+  display: flex; align-items: center; gap: 7px; margin: auto 6px 0; padding: 13px 3px 0; border-top: 1px solid var(--rail-border);
+  min-width: 0; overflow-wrap: anywhere; color: var(--rail-text); font-size: 11px; font-weight: 550;
+}
+.mode:empty { visibility: hidden; }
+.mode::before { content: ""; width: 7px; height: 7px; flex: 0 0 7px; border-radius: 50%; background: #e5b979; }
+.mode[data-state="live"]::before { background: #8bcaa2; }
+.mode[data-state="replay"]::before { background: var(--lime); }
+.workspace-content { min-width: 0; }
+header { margin: 0; border-bottom: 1px solid var(--border); background: var(--surface-1); }
+.workbench, main, footer { max-width: 1440px; margin-inline: auto; padding-inline: clamp(20px, 3vw, 43px); }
+.workbench { padding-block: 15px 12px; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+.toolbar-spacer { flex: 1 0 0; }
+.toolbar label { color: var(--text-secondary); font-size: 12px; font-weight: 650; }
+.toolbar select { min-width: min(224px, 100%); max-width: min(420px, 100%); }
+select, button, input { font: inherit; }
+select, button, input[type="date"], input[type="search"] {
+  min-height: 40px; padding: 7px 11px; border-radius: 8px; border: 1px solid var(--border-control);
+  background: var(--surface-1); color: var(--text-primary);
+}
+button { cursor: pointer; padding-inline: 13px; font-weight: 590; }
+button:hover { border-color: var(--accent); background: var(--accent-soft); }
+button.primary { background: var(--button); color: var(--button-text); border-color: transparent; font-weight: 680; }
+button.primary:hover { filter: brightness(.92); }
+button:disabled, select:disabled, input:disabled { opacity: .6; cursor: default; }
+input[type="checkbox"] { accent-color: var(--button); width: 16px; height: 16px; }
+.inputs { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 17px; margin-top: 9px; }
 .inputs details { min-width: 0; }
+.inputs summary { color: var(--text-secondary); font-size: 12px; font-weight: 580; }
+.inputs summary:hover { color: var(--accent); }
 .inputs .fields { display: flex; gap: 8px 14px; flex-wrap: wrap; padding-top: 8px; }
 .inputs .fields label { display: grid; gap: 3px; }
 .inputs ul { margin: 8px 0 4px; padding-left: 20px; overflow-wrap: anywhere; }
-.notice { margin: 8px 0 0; }
+.notice { margin: 6px 0 0; }
 .notice.error { color: var(--error-text); }
-[role="alert"]:empty, [role="status"]:empty { margin: 0; }
-main { max-width: 1240px; margin: 0 auto; padding: 20px 24px; display: grid; gap: 16px; }
-.review-nav { display: flex; flex-wrap: wrap; gap: 4px 18px; padding: 0 0 4px; }
-.review-nav a { display: inline-flex; min-height: 26px; align-items: center; }
-.card { background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; min-width: 0; }
-.card h2 { font-size: 18px; line-height: 1.28; margin: 0 0 6px; letter-spacing: -0.015em; }
+[role="alert"]:empty, [role="status"]:empty, #setup:empty { display: none; }
+main { display: grid; gap: 22px; padding-block: 25px 29px; }
+main > section[id] { scroll-margin-top: 22px; }
+.card { background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--radius); padding: 22px; min-width: 0; box-shadow: var(--shadow); }
+.card h2 { font-size: 18px; line-height: 1.28; margin: 0 0 7px; letter-spacing: -.025em; font-weight: 690; }
 .card, .draft, .handoff, .tile { overflow-wrap: anywhere; }
-.sub { color: var(--text-secondary); font-size: 13px; margin: 0 0 12px; }
-.grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-.hero { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 16px; }
-.hero .card { border-top: 3px solid var(--accent); }
-.label { color: var(--text-secondary); font-size: 12px; }
-.card .choice { font-size: clamp(25px, 3.5vw, 36px); font-weight: 690; letter-spacing: -0.035em; margin: 4px 0 10px; }
-ul.reasons { margin: 10px 0 0; padding-left: 18px; }
+.sub { color: var(--text-secondary); font-size: 13px; margin: 0 0 13px; }
+.grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.hero { min-width: 0; }
+.review-title { margin: 0 0 15px; max-width: 100%; font: 500 clamp(30px, 3.3vw, 51px)/1.05 var(--display-font); letter-spacing: -.045em; overflow-wrap: anywhere; }
+.award-grid { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 14px; }
+.decision {
+  background:
+    repeating-linear-gradient(135deg, #eef7d008 0 1px, transparent 1px 16px) top right / 36% 100% no-repeat,
+    linear-gradient(112deg, var(--decision), var(--decision-end));
+  border: 1px solid var(--decision-line); border-radius: var(--radius); color: var(--decision-text);
+  padding: clamp(18px, 2vw, 25px); min-width: 0; box-shadow: var(--shadow);
+}
+.decision .eyebrow { color: var(--lime); font-size: 10px; text-transform: uppercase; font-weight: 740; letter-spacing: .13em; }
+.decision-identity { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 14px; margin-top: 4px; }
+.decision .choice { margin: 0; font: 600 clamp(20px, 2.2vw, 32px)/1.13 var(--body-font); letter-spacing: -.045em; overflow-wrap: anywhere; }
+.decision .award-value { font: 500 clamp(29px, 3.45vw, 52px)/1.13 var(--display-font); letter-spacing: -.045em; overflow-wrap: anywhere; }
+.award-value small { font: 550 11px var(--body-font); letter-spacing: 0; color: var(--decision-muted); margin-inline-start: 7px; }
+.decision .row { margin-top: 11px; color: var(--decision-muted); font-size: 12px; }
+.decision .decision-context { margin: 7px 0 0; color: var(--decision-muted); font-size: 12px; }
+.decision .more-reasons { margin-top: 10px; }
+.decision details summary { color: var(--lime); font-size: 12px; }
+.decision :focus-visible { outline-color: var(--lime); }
+.decision .handoff { color: var(--decision-text); background: #0d2e25aa; border-left-color: #f1bd79; }
+.decision .status { border-color: #668775; background: #123126; color: #f8fff8; }
+.label { color: var(--text-secondary); font-size: 12px; font-weight: 575; }
+ul.reasons { margin: 8px 0 0; padding-left: 17px; color: var(--decision-muted); font-size: 12px; }
 ul.reasons li { margin: 5px 0; }
-.more-reasons { margin-top: 8px; }
-.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: 10px; align-content: start; }
-.tile { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-content: stretch; }
+.tile { background: var(--surface-1); border: 1px solid var(--border); border-radius: 13px; padding: 13px 16px; min-width: 0; box-shadow: var(--shadow); }
+.tile .v { color: var(--text-primary); font: 500 clamp(22px, 2.5vw, 34px)/1.12 var(--display-font); letter-spacing: -.04em; margin-block: 2px 5px; }
 .tile.wide { grid-column: 1 / -1; }
-.tile .v { font-size: 22px; font-weight: 600; }
-.meter { height: 8px; border-radius: 999px; background: color-mix(in srgb, var(--series-1) 18%, transparent); overflow: hidden; width: min(124px, 100%); display: inline-block; }
-.meter > i { display: block; height: 100%; border-radius: 999px; background: var(--series-1); }
-.status { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; border-radius: 999px; padding: 2px 8px 2px 6px; white-space: nowrap; border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary); }
+.meter { height: 5px; border-radius: 99px; background: #dff0dc2a; overflow: hidden; width: min(94px, 100%); display: inline-block; }
+.meter > i { display: block; height: 100%; border-radius: 99px; background: var(--lime); }
+.status { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 650; border-radius: 99px; padding: 2px 8px 2px 5px; white-space: nowrap; border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary); }
 .status .dot { width: 14px; height: 14px; border-radius: 50%; display: inline-grid; place-items: center; font-size: 10px; color: #fff; font-weight: 700; }
-.status.good .dot { background: var(--good); } .status.warning .dot { background: var(--warning); color: #0b0b0b; }
+.status.good .dot { background: var(--good); } .status.warning .dot { background: var(--warning); color: #171205; }
 .status.serious .dot { background: var(--serious); } .status.critical .dot { background: var(--critical); }
-.status.neutral .dot { background: var(--axis); color: var(--text-primary); }
-.handoff { margin-top: 10px; border-left: 3px solid var(--serious); background: var(--surface-2); padding: 8px 12px; border-radius: 6px; }
+.status.neutral .dot { background: var(--axis); color: var(--surface-1); }
+.handoff { margin-top: 10px; border-left: 3px solid var(--serious); background: var(--warning-soft); padding: 8px 12px; border-radius: 6px; }
 .conflicts { list-style: none; margin: 0; padding: 0; }
-.conflicts li { padding: 9px 0 9px 12px; border-top: 1px solid var(--grid); }
+.conflicts li { padding: 12px 12px 12px 14px; border-top: 1px solid var(--grid); }
 .conflicts li:first-child { border-top: 0; }
+.conflicts li:nth-child(even) { background: var(--surface-2); }
 table { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 13px; }
-th { text-align: left; font-weight: 600; }
-thead th { color: var(--text-secondary); background: var(--surface-2); font-size: 12px; padding: 8px; border-bottom: 1px solid var(--axis); white-space: nowrap; }
-td, tbody th { padding: 8px; border-bottom: 1px solid var(--grid); vertical-align: top; }
+th { text-align: left; font-weight: 650; }
+thead th { color: var(--text-secondary); background: var(--surface-2); font-size: 11px; padding: 10px; border-bottom: 1px solid var(--border-control); white-space: nowrap; }
+td, tbody th, tfoot th { padding: 9px 10px; border-bottom: 1px solid var(--grid); vertical-align: top; }
 tbody tr:nth-child(even) > * { background: var(--surface-2); }
 tbody tr:hover > *, tbody tr:focus-within > * { background: var(--accent-soft); }
 .matrix tr > :first-child { position: sticky; left: 0; z-index: 1; border-right: 1px solid var(--grid); min-width: 128px; width: 24%; background: var(--surface-1); }
@@ -101,59 +167,126 @@ tbody tr:hover > *, tbody tr:focus-within > * { background: var(--accent-soft); 
 .matrix tbody tr:hover > :first-child, .matrix tbody tr:focus-within > :first-child { background: var(--accent-soft); }
 .matrix th[scope="col"]:not(:first-child) { min-width: 126px; white-space: normal; }
 td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-tr.total > * { font-weight: 650; border-top: 1px solid var(--axis); }
+tr.total > * { font-weight: 690; border-top: 1px solid var(--axis); }
 .scroll { overflow: auto; scrollbar-color: var(--axis) var(--surface-2); }
+.scroll:has(> table) { border: 1px solid var(--border); border-radius: 9px; }
 .option-table td:last-child { min-width: 205px; }
+.option-table td:last-child .status { margin-bottom: 2px; }
+.table-filters { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 12px; margin: 0 0 8px; padding: 10px 13px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); }
+.table-filters label { display: grid; gap: 4px; min-width: 0; color: var(--text-secondary); font-size: 12px; font-weight: 575; }
+.table-filters label:has(input[type="search"]) { flex: 1 1 190px; max-width: 330px; }
+.table-filters select { max-width: min(320px, 100%); text-overflow: ellipsis; }
+.table-filters .check-filter { display: flex; align-items: center; min-height: 40px; }
+.table-results { color: var(--text-secondary); font-size: 12px; margin: 6px 0 8px; }
+.more-rows { margin: 10px 0 0; }
 .submittal-table td:nth-child(2) { min-width: 230px; }
 .tnum { font-variant-numeric: tabular-nums; white-space: nowrap; }
-.cite { display: inline-flex; align-items: center; gap: 4px; min-height: 25px; font-size: 11px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--border-control); background: var(--surface-1); color: var(--text-primary); white-space: nowrap; }
+.cite { display: inline-flex; align-items: center; gap: 4px; min-height: 27px; font-size: 11px; padding: 2px 8px; border-radius: 99px; border: 1px solid var(--border-control); background: var(--surface-1); color: var(--text-primary); white-space: nowrap; }
 .cite:hover { border-color: var(--series-1); }
 .cite .ok { color: var(--good-text); font-weight: 700; } .cite .bad { color: var(--error-text); font-weight: 700; }
-.cell { display: grid; gap: 3px; justify-items: start; }
+.cell { display: grid; gap: 4px; justify-items: start; }
 .muted { color: var(--text-secondary); }
 .small { font-size: 12px; }
-.chart { width: 100%; min-width: 400px; height: auto; display: block; }
-.chart text { fill: var(--text-secondary); font-size: 11px; }
+.chart { width: 100%; min-width: 388px; height: auto; display: block; }
+.chart text { fill: var(--text-secondary); font-size: 12px; }
 .chart .ink { fill: var(--text-primary); }
-.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--text-secondary); margin: 0 0 8px; }
-.legend span { display: inline-flex; align-items: center; gap: 6px; }
-.legend i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
-#tip { position: fixed; pointer-events: none; z-index: 20; background: var(--surface-1); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 12px; box-shadow: 0 4px 16px rgba(0,0,0,.12); display: none; max-width: min(300px, calc(100vw - 16px)); overflow-wrap: anywhere; }
+.chart .hit-area.selected { fill: var(--chart-select); }
+.chart .hit-area { rx: 5px; }
 .chart g:focus-visible .hit-area { stroke: var(--accent); stroke-width: 2px; }
+.chart-card { border-top: 2px solid var(--series-1); }
+.chart-card:first-child { border-top-color: var(--series-2); }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--text-secondary); margin: 0 0 7px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+#tip { position: fixed; pointer-events: none; z-index: 20; background: var(--surface-1); border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; font-size: 12px; box-shadow: var(--shadow); display: none; max-width: min(300px, calc(100vw - 16px)); overflow-wrap: anywhere; }
 #tip b { font-size: 13px; }
-.draft { border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; display: grid; gap: 6px; }
-.draft pre { white-space: pre-wrap; font: inherit; font-size: 13px; background: var(--surface-2); padding: 10px 12px; border-radius: 8px; margin: 0; max-height: 180px; overflow: auto; }
+.draft { border: 1px solid var(--border); border-radius: 11px; padding: 13px 15px; display: grid; gap: 6px; }
+.draft pre { white-space: pre-wrap; font: inherit; font-size: 13px; background: var(--surface-2); padding: 10px 12px; border-radius: 6px; margin: 0; max-height: 180px; overflow: auto; }
 .drafts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 details summary { cursor: pointer; color: var(--accent); }
-footer { max-width: 1240px; margin: 0 auto; padding: 4px 24px 32px; color: var(--text-secondary); font-size: 12px; }
-dialog { position: fixed; inset: 0 0 0 auto; margin: 0 0 0 auto; width: min(640px, 100%); max-width: none; height: 100%; max-height: none; padding: 0; background: var(--surface-1); color: var(--text-primary); border: 0; border-left: 1px solid var(--border); box-shadow: -8px 0 32px rgba(0,0,0,.2); }
+footer { padding-block: 0 24px; color: var(--text-secondary); font-size: 12px; }
+dialog { position: fixed; inset: 0 0 0 auto; margin: 0 0 0 auto; width: min(660px, 100%); max-width: none; height: 100%; max-height: none; padding: 0; background: var(--surface-1); color: var(--text-primary); border: 0; border-left: 1px solid var(--border); box-shadow: -8px 0 34px #101f2070; }
 dialog[open] { display: flex; flex-direction: column; }
-dialog::backdrop { background: #0b172877; }
+dialog::backdrop { background: #101f226b; backdrop-filter: blur(2px); }
 body:has(dialog[open]) { overflow: hidden; }
-dialog .head { max-height: 45%; overflow: auto; padding: 14px 18px; border-bottom: 1px solid var(--border); display: grid; gap: 8px; overflow-wrap: anywhere; }
-dialog .head h2 { font-size: 16px; margin: 0; }
-dialog .body { overflow: auto; overscroll-behavior: contain; padding: 14px 18px; flex: 1; }
-dialog blockquote { margin: 0; padding: 8px 12px; border-left: 3px solid var(--warning); background: var(--surface-2); border-radius: 6px; }
+dialog .head { max-height: 45%; overflow: auto; padding: 17px 21px; background: var(--surface-2); border-bottom: 1px solid var(--border); display: grid; gap: 8px; overflow-wrap: anywhere; }
+dialog .head h2 { font-size: 17px; line-height: 1.25; margin: 0; }
+dialog .body { overflow: auto; overscroll-behavior: contain; padding: 17px 21px; flex: 1; }
+dialog blockquote { margin: 0; padding: 9px 12px; border-left: 3px solid var(--warning); background: var(--surface-1); border-radius: 6px; }
 dialog img { width: 100%; border: 1px solid var(--border); border-radius: 6px; }
 .pagetext { white-space: pre-wrap; overflow-wrap: anywhere; font-family: ui-monospace, Menlo, monospace; font-size: 12px; background: var(--surface-2); padding: 10px; border-radius: 6px; }
 .pagetext mark { background: var(--hl); color: inherit; border-radius: 3px; }
-.empty { padding: clamp(24px, 5vw, 56px); }
-.empty p { max-width: 62ch; color: var(--text-secondary); margin-bottom: 0; }
-@media (max-width: 900px) { .hero, .grid2, .drafts { grid-template-columns: minmax(0, 1fr); } }
-@media (max-width: 560px) { .bar, .workbench, main, footer { padding-inline: 14px; } .card { padding: 14px; } .toolbar select { flex: 1; } .toolbar label { flex-basis: 100%; } .conflicts li { padding-left: 0; } }
+.empty { padding: clamp(22px, 5vw, 54px); }
+.empty h2 { font: 500 clamp(30px, 4vw, 54px)/1.08 var(--display-font); letter-spacing: -.045em; }
+.empty p { max-width: 46ch; color: var(--text-secondary); margin-bottom: 0; }
+.empty.with-image { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .9fr); align-items: stretch; padding: 0; overflow: hidden; }
+.empty-copy { padding: clamp(25px, 5vw, 58px); align-self: center; }
+.empty-visual { min-height: 270px; background: linear-gradient(13deg, #172b234d, transparent), url("/assets/switchgear.webp") center / cover no-repeat, #375349; }
+@media (max-width: 1180px) and (min-width: 1040px) {
+  :root { --rail-width: 178px; }
+}
+@media (max-width: 1039px) {
+  .workspace { display: block; }
+  .workspace-rail {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "brand status" "nav nav";
+    align-items: center; height: auto; padding: 9px 16px 7px; overflow: visible; border-bottom: 1px solid var(--rail-border);
+  }
+  .rail-brand { grid-area: brand; padding: 0; }
+  .mode { grid-area: status; margin: 0; padding: 0; border: 0; text-align: right; }
+  .rail-nav-slot { grid-area: nav; min-width: 0; margin-top: 7px; }
+  .review-nav { display: flex; gap: 4px; padding: 1px 0 3px; overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--rail-border) transparent; }
+  .review-nav a { min-height: 32px; padding: 4px 8px; border: 0; font-size: 11px; gap: 6px; }
+  .review-nav a[aria-current] { box-shadow: inset 0 -2px var(--lime); }
+  .nav-icon { font-size: 13px; }
+  main > section[id] { scroll-margin-top: 118px; }
+}
+@media (max-width: 880px) {
+  .grid2, .drafts { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 640px) {
+  .workspace-rail { padding-inline: 12px; }
+  .brand { font-size: 20px; }
+  .brand small { display: none; }
+  .brand-mark { flex-basis: 35px; height: 35px; }
+  .mode { font-size: 10px; }
+  .workbench, main, footer { padding-inline: 12px; }
+  main { gap: 13px; padding-top: 17px; }
+  .review-title { margin-bottom: 11px; }
+  .award-grid { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .card { padding: 14px; }
+  .award-grid .decision { padding: 16px; }
+  .decision .choice { font-size: 24px; }
+  .decision .award-value { font-size: clamp(28px, 8.5vw, 38px); }
+  .tile { padding: 9px 11px; }
+  .tiles { gap: 7px; }
+  .toolbar label { flex-basis: 100%; }
+  .toolbar-spacer { display: none; }
+  .toolbar select { flex: 1 0 180px; }
+  .toolbar button { flex-grow: 1; }
+  .conflicts li { padding-inline: 6px; }
+  .empty.with-image { grid-template-columns: minmax(0, 1fr); }
+  .empty-visual { min-height: 170px; }
+}
 </style>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to review</a>
+<div class="workspace">
+<aside class="workspace-rail">
+  <div class="rail-brand">
+    <span class="brand-mark" aria-hidden="true"></span>
+    <h1 class="brand">Plumb <small>Procurement workspace</small></h1>
+  </div>
+  <div id="rail-nav" class="rail-nav-slot"></div>
+  <span class="mode" id="model"></span>
+</aside>
+<div class="workspace-content">
 <header>
-  <div class="brandbar"><div class="bar">
-    <h1 class="brand">Plumb <small>Procurement review</small></h1>
-    <span class="spacer"></span><span class="mode" id="model"></span>
-  </div></div>
   <div class="workbench">
     <div class="toolbar">
       <label for="pkg">Package</label><select id="pkg" disabled></select>
+      <span class="toolbar-spacer"></span>
       <button class="primary" id="run" type="button" disabled>Run review</button>
       <button id="upload" type="button" disabled>Upload documents</button>
       <input id="files" type="file" multiple hidden>
@@ -179,12 +312,14 @@ dialog img { width: 100%; border: 1px solid var(--border); border-radius: 6px; }
 </header>
 <main id="main" tabindex="-1"><section class="card empty"><h2>Loading packages</h2></section></main>
 <footer id="foot"></footer>
+</div>
+</div>
 <dialog id="ev" aria-labelledby="evtitle"><div class="head" id="evhead"></div><div class="body" id="evbody" tabindex="0" role="region" aria-label="Source page"></div></dialog>
 <div id="tip" role="tooltip"></div>
 <script>
 "use strict";
 const $ = (s) => document.querySelector(s);
-const S = { review: null, packages: [], sources: {}, saved: new Set(), settings: null, busy: false, selection: 0 };
+const S = { review: null, packages: [], sources: {}, sourceHashes: {}, saved: new Set(), settings: null, busy: false, selection: 0 };
 
 // DOM helper: strings become text nodes (document text is untrusted; never innerHTML it)
 function h(tag, props, ...kids) {
@@ -231,7 +366,7 @@ const METHOD = { "rule:numeric": "Units and numbers", "rule:text": "Text rule", 
 function cite(ev, label) {
   if (!ev) return null;
   const where = label || ("page " + ev.page);
-  return h("button", { className: "cite", title: ev.verified ? "Quote verified" : ev.note || "Unverified quote",
+  return h("button", { className: "cite", title: ev.verified ? "Quote verified during review" : ev.note || "Unverified quote",
     "aria-label": `Open source, ${where}, ${ev.verified ? "quote verified" : "unverified quote"}`, "aria-haspopup": "dialog",
     onclick: (event) => openEvidence(ev, event.currentTarget) },
     h("span", { className: ev.verified ? "ok" : "bad", "aria-hidden": "true" }, ev.verified ? "✓" : "⚠"), label || ("p." + ev.page));
@@ -253,13 +388,13 @@ async function openEvidence(ev, trigger) {
   const path = S.sources[ev.doc_id];
   const head = $("#evhead"), body = $("#evbody");
   const close = h("button", { autofocus: "", onclick: () => dialog.close() }, "Close");
+  const verification = h("div", { className: "row" }, ev.verified ? chip("good", "Verified during review") : chip("critical", "Unverified quote"),
+    ev.verified && Number.isFinite(ev.match_score) && ev.match_score < 100 ? h("span", { className: "small muted" }, `Match score ${Math.round(ev.match_score)}/100`) : null,
+    ev.note ? h("span", { className: "small muted" }, ev.note) : null);
   head.replaceChildren(
     h("div", { className: "row" }, h("h2", { id: "evtitle" }, path?.split("/").pop() || ev.doc_id),
       h("span", { className: "muted" }, "Page " + ev.page), h("span", { className: "spacer" }), close),
-    h("div", { className: "row" }, ev.verified ? chip("good", "Quote verified") : chip("critical", "Unverified quote"),
-      ev.verified && Number.isFinite(ev.match_score) && ev.match_score < 100 ? h("span", { className: "small muted" }, `Match score ${Math.round(ev.match_score)}/100`) : null,
-      ev.note ? h("span", { className: "small muted" }, ev.note) : null),
-    ev.quote ? h("blockquote", {}, ev.quote) : null);
+    verification, ev.quote ? h("blockquote", {}, ev.quote) : null);
   body.replaceChildren(h("p", { className: "muted", role: "status" }, "Loading source page…"));
   body.scrollTop = 0;
   evidenceTrigger = trigger;
@@ -275,6 +410,8 @@ async function openEvidence(ev, trigger) {
   const options = { signal: controller.signal };
   const quote = ev.verified && ev.quote?.length <= 4000 ? ev.quote : "";
   const query = new URLSearchParams({ path, page: ev.page, quote });
+  const fingerprint = S.sourceHashes[ev.doc_id];
+  if (fingerprint) query.set("sha256", fingerprint);
   const hasPreview = /\.(pdf|png|jpe?g|webp|tiff?)$/i.test(path);
   const [textResult, imageResult] = await Promise.allSettled([
     json(`/api/page.json?${query}`, options),
@@ -283,6 +420,12 @@ async function openEvidence(ev, trigger) {
     })) : null,
   ]);
   if (controller.signal.aborted || !dialog.open) return;
+  const changed = [textResult, imageResult].find((result) => result.reason?.status === 409);
+  if (changed) {
+    verification.replaceChildren(chip("critical", "Source changed"), ev.verified ? h("span", { className: "small muted" }, "The saved quote was verified against the original file.") : null);
+    body.replaceChildren(h("p", { className: "notice error", role: "alert" }, changed.reason.message));
+    return;
+  }
 
   const txt = textResult.value;
   const preview = imageResult.value;
@@ -353,8 +496,9 @@ function dumbbell(options, choice, provisional) {
   rows.forEach((o, i) => {
     const y = T + i * rowH + rowH / 2;
     const g = h("svg:g", {});
-    g.append(h("svg:rect", { className: "hit-area", x: 1, y: y - rowH / 2 + 1, width: W - 2, height: rowH - 2, fill: "transparent" }));
-    g.append(h("svg:text", { x: 0, y: y + 4, className: "ink" }, o.bidder.length > 16 ? o.bidder.slice(0, 15) + "…" : o.bidder));
+    g.append(h("svg:rect", { className: o.bidder === choice ? "hit-area selected" : "hit-area",
+      x: 1, y: y - rowH / 2 + 1, width: W - 2, height: rowH - 2, fill: "transparent" }));
+    g.append(h("svg:text", { x: 8, y: y + 4, className: "ink" }, o.bidder.length > 16 ? o.bidder.slice(0, 15) + "…" : o.bidder));
     const hasPaper = Number.isFinite(o.paper_total), hasLeveled = Number.isFinite(o.leveled_total);
     if (hasPaper && hasLeveled) g.append(h("svg:line", { x1: sx(o.paper_total), x2: sx(o.leveled_total), y1: y, y2: y, stroke: "var(--axis)", "stroke-width": 2, "stroke-linecap": "round" }));
     if (hasPaper) g.append(h("svg:circle", { cx: sx(o.paper_total), cy: y, r: 6, fill: "var(--series-2)", stroke: "var(--surface-1)", "stroke-width": 1 }));
@@ -373,13 +517,13 @@ function dumbbell(options, choice, provisional) {
 
 function niceStep(raw) { const p = Math.pow(10, Math.floor(Math.log10(raw))); const n = raw / p; return (n < 1.5 ? 1 : n < 3 ? 2 : n < 7 ? 5 : 10) * p; }
 
-function arrivals(options, needBy) {
+function arrivals(options, needBy, choice) {
   const rows = options.filter((o) => o.arrival_p50).sort(byTotal);
   if (!rows.length || !needBy) return h("p", { className: "muted" }, "An arrival forecast needs a required-on-site date and a quoted lead time.");
   const t = (iso) => new Date(iso + "T00:00:00Z").getTime();
   const pts = rows.flatMap((o) => [t(o.arrival_p10 || o.arrival_p50), t(o.arrival_p90 || o.arrival_p50)]).concat([t(needBy)]);
   const lo = Math.min(...pts) - 20 * 864e5, hi = Math.max(...pts) + 20 * 864e5;
-  const W = 560, L = 118, R = 120, rowH = 34, T = 22, H = T + rows.length * rowH + 26;
+  const W = 560, L = 118, R = 120, rowH = 34, T = 34, H = T + rows.length * rowH + 26;
   const sx = (ms) => L + (ms - lo) / (hi - lo) * (W - L - R);
   const svg = h("svg:svg", { viewBox: `0 0 ${W} ${H}`, className: "chart", role: "group", "aria-label": "Forecast arrival range by bidder against the need date" });
   const first = new Date(lo), last = new Date(hi);
@@ -394,14 +538,13 @@ function arrivals(options, needBy) {
     svg.append(h("svg:text", { x: sx(at), y: H - 8, "text-anchor": "middle" }, date.toLocaleDateString("en-GB", { month: "short", year: "2-digit", timeZone: "UTC" })));
   }
   const nx = sx(t(needBy));
-  svg.append(h("svg:line", { x1: nx, x2: nx, y1: T - 14, y2: H - 24, stroke: "var(--text-primary)", "stroke-width": 1 }));
-  svg.append(h("svg:text", { x: nx, y: T - 16, "text-anchor": "middle", className: "ink" }, "Need by " + fdate(needBy)));
   rows.forEach((o, i) => {
     const y = T + i * rowH + rowH / 2;
     const a = sx(t(o.arrival_p10 || o.arrival_p50)), b = sx(t(o.arrival_p90 || o.arrival_p50));
     const g = h("svg:g", {});
-    g.append(h("svg:rect", { className: "hit-area", x: 1, y: y - rowH / 2 + 1, width: W - 2, height: rowH - 2, fill: "transparent" }));
-    g.append(h("svg:text", { x: 0, y: y + 4, className: "ink" }, o.bidder.length > 16 ? o.bidder.slice(0, 15) + "…" : o.bidder));
+    g.append(h("svg:rect", { className: o.bidder === choice ? "hit-area selected" : "hit-area",
+      x: 1, y: y - rowH / 2 + 1, width: W - 2, height: rowH - 2, fill: "transparent" }));
+    g.append(h("svg:text", { x: 8, y: y + 4, className: "ink" }, o.bidder.length > 16 ? o.bidder.slice(0, 15) + "…" : o.bidder));
     g.append(h("svg:rect", { x: a, y: y - 4, width: Math.max(b - a, 2), height: 8, rx: 4, fill: "var(--series-1)", "fill-opacity": 0.35 }));
     g.append(h("svg:circle", { cx: sx(t(o.arrival_p50)), cy: y, r: 5, fill: "var(--series-1)", stroke: "var(--surface-1)", "stroke-width": 2 }));
     const dates = "P10 " + fdate(o.arrival_p10) + " · P50 " + fdate(o.arrival_p50) + " · P90 " + fdate(o.arrival_p90);
@@ -413,12 +556,264 @@ function arrivals(options, needBy) {
     ]);
     svg.append(g);
   });
+  svg.append(h("svg:line", { x1: nx, x2: nx, y1: T - 13, y2: H - 24,
+    stroke: "var(--accent)", "stroke-width": 1, "stroke-dasharray": "3 4", "pointer-events": "none" }));
+  svg.append(h("svg:text", { x: nx, y: T - 17, "text-anchor": "middle", className: "ink" }, "Need by " + fdate(needBy)));
   return svg;
 }
 
+// ------------------------------------------------------------------ review tables
+const searchText = (...parts) => parts.join(" ").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+const searchTerms = (query) => searchText(query).match(/\S+/g) || [];
+const matchesSearch = (text, terms) => terms.every((word) => text.includes(word));
+
+function rowPager(body, total, noun, makeRow, columns) {
+  const pageSize = 50;
+  let matches = [], shown = 0;
+  const status = h("p", { className: "table-results", role: "status" });
+  const more = h("button", { className: "more-rows", type: "button", "aria-controls": body.id, onclick: () => appendPage(true) });
+
+  function appendPage(focusFirst = false) {
+    const rows = matches.slice(shown, shown + pageSize).map(makeRow);
+    body.append(...rows);
+    shown += rows.length;
+    status.textContent = matches.length === total ? `Showing ${shown} of ${total} ${noun}`
+      : `Showing ${shown} of ${matches.length} matches · ${total} ${noun} total`;
+    const remaining = matches.length - shown;
+    more.hidden = remaining === 0;
+    more.textContent = `Show ${Math.min(pageSize, remaining)} more ${noun}`;
+    if (focusFirst && rows.length) {
+      rows[0].tabIndex = -1;
+      rows[0].focus();
+    }
+  }
+
+  function show(rows, emptyMessage) {
+    matches = rows;
+    shown = 0;
+    body.replaceChildren();
+    if (!rows.length) body.append(h("tr", {}, h("td", { colspan: columns(), className: "muted" }, emptyMessage)));
+    appendPage();
+  }
+
+  return { status, more, show };
+}
+
+const SCOPE_EXCEPTION = new Set(["EXCLUDED", "QUALIFIED", "SILENT"]);
+const searchField = (body, label) => h("input", {
+  type: "search", autocomplete: "off", spellcheck: "false", "aria-label": label, "aria-controls": body.id,
+});
+const filterSelect = (body, choices) => h("select", { "aria-controls": body.id },
+  choices.map(([value, label]) => h("option", { value }, label)));
+const labeled = (label, field) => h("label", {}, label, field);
+const plugDetail = (plug) => h("details", { className: "small" },
+  h("summary", {}, plug.amount != null ? "Plug " + money(plug.amount) : "Estimator needed"), plug.basis);
+
+function levelingSheet(leveling, exportName) {
+  const body = h("tbody", { id: "scope-items" });
+  const head = h("thead");
+  const totals = h("tfoot");
+  const bids = [...leveling.bids].sort(byTotal).map((bid, index) => {
+    const plugs = new Map();
+    for (const plug of bid.plugs) {
+      if (!plugs.has(plug.scope_id)) plugs.set(plug.scope_id, []);
+      plugs.get(plug.scope_id).push(plug);
+    }
+    return {
+      bid, index: String(index), plugs,
+      coverage: new Map(bid.coverage.map((item) => [item.scope_id, item])),
+    };
+  });
+  let visibleBids = bids;
+  const scope = leveling.scope.map((item) => ({ item, search: searchText(item.scope_id, item.name) }));
+  const scopeIds = new Set(leveling.scope.map((item) => item.scope_id));
+  const bidderFilter = filterSelect(body, [["", "All bidders"], ...bids.map(({ bid, index }) => [index, bid.bidder])]);
+  const kind = filterSelect(body, [
+    ["all", "All scope items"], ["exception", "Scope exceptions"], ["gap", "Unpriced gaps"],
+    ["plug", "Items with plugs"], ["unverified", "Unverified quotes"],
+  ]);
+  const search = searchField(body, "Find scope item");
+
+  function coverageCell(indexed, scopeId) {
+    const coverage = indexed.coverage.get(scopeId);
+    const plugs = indexed.plugs.get(scopeId) || [];
+    const includedInBase = coverage?.note?.startsWith("covered");
+    const status = coverage?.status === "INCLUDED"
+      ? h("span", {}, coverage.price != null ? money(coverage.price) : includedInBase ? "In base price" : "Included")
+      : coverage ? chip(...COVER[coverage.status]) : chip("warning", "No coverage row");
+    return h("td", {}, h("div", { className: "cell" }, status, cite(coverage?.evidence), plugs.map(plugDetail),
+      coverage?.note && !includedInBase ? h("details", { className: "small" }, h("summary", {}, "Scope note"), coverage.note) : null));
+  }
+
+  const pager = rowPager(body, scope.length, "scope items", ({ item }) => h("tr", {},
+    rowHeading(h("div", { className: "cell" }, item.scope_id + " " + item.name, cite(item.evidence, "RFQ p." + item.evidence?.page))),
+    visibleBids.map((indexed) => coverageCell(indexed, item.scope_id))), () => visibleBids.length + 1);
+
+  function updateRows() {
+    const terms = searchTerms(search.value);
+    const rows = scope.filter(({ item, search: itemSearch }) => {
+      if (!matchesSearch(itemSearch, terms)) return false;
+      if (kind.value === "all") return true;
+      if (kind.value === "unverified" && item.evidence?.verified === false) return true;
+      return visibleBids.some((indexed) => {
+        const coverage = indexed.coverage.get(item.scope_id);
+        const plugs = indexed.plugs.get(item.scope_id) || [];
+        switch (kind.value) {
+          case "exception": return !coverage || SCOPE_EXCEPTION.has(coverage.status);
+          case "gap": return plugs.some((plug) => plug.needs_estimator || plug.amount == null);
+          case "plug": return plugs.length > 0;
+          case "unverified": return coverage?.evidence?.verified === false;
+          default: return false;
+        }
+      });
+    });
+    pager.show(rows, scope.length ? "No scope items match these filters." : "No scope items were extracted for this review.");
+  }
+
+  function updateColumns() {
+    visibleBids = bidderFilter.value === "" ? bids : bids.filter((bid) => bid.index === bidderFilter.value);
+    head.replaceChildren(h("tr", {}, column("Scope item"), visibleBids.map(({ bid }) => column(bid.bidder))));
+    const summaries = (label, render, emphasized = false) => h("tr", { className: emphasized ? "total" : null },
+      rowHeading(label), visibleBids.map(({ bid }) => render(bid)));
+    const adjustments = (bid) => bid.plugs.filter((plug) => !scopeIds.has(plug.scope_id));
+    totals.replaceChildren(
+      summaries("Stated total", (bid) => h("td", {}, h("div", { className: "cell" }, money(bid.base_total), cite(bid.base_evidence),
+        bid.arithmetic_flag ? h("details", { className: "small" }, h("summary", {}, "Arithmetic issue"), bid.arithmetic_flag) : null)), true),
+      summaries("Known plugs added", (bid) => h("td", { className: "tnum" }, money(bid.plugs.reduce((sum, plug) => sum + (plug.amount ?? 0), 0)),
+        bid.plugs.some((plug) => plug.amount == null) ? h("div", { className: "small muted" }, "Gaps remain") : null)),
+      ...(visibleBids.some(({ bid }) => adjustments(bid).length) ? [
+        summaries("Adjustments outside listed scope", (bid) => h("td", {}, h("div", { className: "cell" }, adjustments(bid).map(plugDetail)))),
+      ] : []),
+      summaries("Leveled total", (bid) => h("td", { className: "tnum" }, money(bid.leveled_total)), true),
+      summaries("Lead time", (bid) => h("td", { className: "small" },
+        bid.lead_time ? h("div", { className: "cell" }, bid.lead_time.text, cite(bid.lead_time.evidence)) : "—")),
+      summaries("Commercial risks", (bid) => h("td", { className: "small" },
+        bid.risk_flags.length ? bid.risk_flags.map((flag) => h("div", {}, flag)) : h("span", { className: "muted" }, "None flagged"))),
+    );
+    updateRows();
+  }
+
+  bidderFilter.onchange = updateColumns;
+  kind.onchange = updateRows;
+  search.oninput = updateRows;
+  updateColumns();
+  const section = h("section", { id: "leveling", className: "card" },
+    h("div", { className: "row" }, h("h2", {}, "Leveling sheet"), h("span", { className: "spacer" }),
+      exportName ? h("a", { href: `/api/export/${encodeURIComponent(exportName)}.xlsx`, download: "" }, "Download workbook (.xlsx)") : null),
+    h("p", { className: "sub" }, "Open a page button to inspect a source or expand a plug to see its pricing basis. Totals cover the full package."),
+    scope.length ? h("div", { className: "table-filters" },
+      labeled("Find scope item", search), labeled("Scope status", kind), labeled("Bidder in scope table", bidderFilter)) : null,
+    pager.status, scrollRegion("Leveling sheet table", h("table", { className: "matrix" }, head, body, totals)), pager.more);
+
+  function inspectLink(name) {
+    const matched = bids.filter(({ bid }) => bid.bidder === name);
+    if (!scope.length || matched.length !== 1) return null;
+    return h("a", { href: "#leveling", className: "small", "aria-label": `Inspect scope for ${name}`, onclick: (event) => {
+      event.preventDefault();
+      bidderFilter.value = matched[0].index;
+      kind.value = "all";
+      search.value = "";
+      updateColumns();
+      section.scrollIntoView({ block: "start" });
+      bidderFilter.focus({ preventScroll: true });
+    } }, "Inspect scope");
+  }
+
+  return { section, inspectLink };
+}
+
+function submittalSection(who, report, id) {
+  const body = h("tbody", { id: `${id}-findings` });
+  const verdict = filterSelect(body, [
+    ["issues", "Issues and handoffs"], ["all", "All requirements"], ...Object.entries(VERDICT).map(([key, [, label]]) => [key, label]),
+    ["handoff", "Human review"],
+  ]);
+  const critical = h("input", { type: "checkbox", "aria-controls": body.id });
+  const search = searchField(body, `Find requirements for ${who}`);
+  const entries = report.findings.map((finding) => {
+    const requirement = finding.requirement;
+    return {
+      finding, search: searchText(requirement.clause, requirement.text, finding.submittal_value, finding.rationale, finding.reviewer_comment),
+    };
+  });
+  const counts = { COMPLIES: 0, DEVIATES: 0, MISSING: 0, NEEDS_REVIEW: 0 };
+  for (const { finding } of entries) counts[finding.verdict]++;
+  const pager = rowPager(body, entries.length, "requirements", ({ finding }) => h("tr", {},
+    rowHeading(finding.requirement.clause, finding.requirement.critical ? h("div", { className: "small muted" }, "Critical") : null),
+    h("td", {}, h("div", { className: "cell" }, finding.requirement.text, cite(finding.requirement.evidence, "Spec p." + finding.requirement.evidence?.page))),
+    h("td", {}, h("div", { className: "cell" }, finding.submittal_value || "—", cite(finding.submittal_evidence, "Submittal p." + finding.submittal_evidence?.page))),
+    h("td", {}, chip(...VERDICT[finding.verdict]), h("details", { className: "small" }, h("summary", {}, "Finding details"),
+      h("div", {}, finding.rationale), finding.reviewer_comment ? h("div", {}, finding.reviewer_comment) : null,
+      finding.handoff.needs_human ? h("div", { className: "handoff" }, finding.handoff.question || finding.handoff.reason || "Reviewer input required.") : null)),
+    h("td", { className: "small muted" }, METHOD[finding.method] || finding.method),
+    h("td", { className: "num" }, pct(finding.confidence), finding.handoff.needs_human ? h("div", {}, chip("serious", "Human review")) : null)), () => 6);
+
+  function updateRows() {
+    const terms = searchTerms(search.value);
+    const rows = entries.filter(({ finding, search: findingSearch }) => {
+      if (critical.checked && !finding.requirement.critical) return false;
+      if (!matchesSearch(findingSearch, terms)) return false;
+      switch (verdict.value) {
+        case "all": return true;
+        case "issues": return finding.verdict !== "COMPLIES" || finding.handoff.needs_human;
+        case "handoff": return finding.handoff.needs_human;
+        default: return finding.verdict === verdict.value;
+      }
+    });
+    const unfilteredIssues = verdict.value === "issues" && !critical.checked && !terms.length;
+    const emptyMessage = entries.length
+      ? unfilteredIssues ? "No issues or human handoffs among the checked requirements." : "No requirements match these filters."
+      : "No requirements were available to check.";
+    pager.show(rows, emptyMessage);
+  }
+
+  verdict.onchange = updateRows;
+  critical.onchange = updateRows;
+  search.oninput = updateRows;
+  updateRows();
+  return h("section", { id, className: "card" },
+    h("div", { className: "row" }, h("h2", {}, `Submittal review: ${who}`), chip(...STAMP[report.action_code])),
+    h("p", { className: "sub" }, report.action_rationale),
+    entries.length ? h("p", { className: "sub" },
+      `${counts.COMPLIES} comply · ${counts.DEVIATES} deviate · ${counts.MISSING} missing · ${counts.NEEDS_REVIEW} need review`) : null,
+    report.handoff?.needs_human ? h("p", { className: "handoff" }, report.handoff.question || report.handoff.reason || "A reviewer should confirm the submittal findings.") : null,
+    entries.length ? h("div", { className: "table-filters" }, labeled("Find requirement", search), labeled("Finding status", verdict),
+      h("label", { className: "check-filter" }, critical, "Critical only")) : null,
+    pager.status, scrollRegion(`Submittal findings table for ${who}`, h("table", { className: "submittal-table" },
+      h("thead", {}, h("tr", {}, ["Clause", "Specification requires", "Submittal shows", "Verdict", "Method", "Confidence"]
+        .map((text, i) => column(text, i === 5 ? { className: "num" } : null)))), body)), pager.more);
+}
+
 // ------------------------------------------------------------------ sections
+const compactRail = matchMedia("(max-width: 1039px)");
+let pendingNavigationUpdate = false;
+
+function updateRailSelection() {
+  pendingNavigationUpdate = false;
+  const links = [...$("#rail-nav").querySelectorAll("a")];
+  const margin = compactRail.matches ? $(".workspace-rail").offsetHeight + 38 : 42;
+  let current = links[0];
+  for (const link of links) {
+    const section = document.getElementById(link.hash.slice(1));
+    if (section && section.getBoundingClientRect().top <= margin) current = link;
+  }
+  for (const link of links) {
+    if (link === current) link.setAttribute("aria-current", "location");
+    else link.removeAttribute("aria-current");
+  }
+}
+
+function scheduleRailUpdate() {
+  if (pendingNavigationUpdate) return;
+  pendingNavigationUpdate = true;
+  requestAnimationFrame(updateRailSelection);
+}
+
+window.addEventListener("scroll", scheduleRailUpdate, { passive: true });
+window.addEventListener("resize", scheduleRailUpdate);
+
 function render(r) {
-  S.review = r; S.sources = r.sources || {};
+  S.review = r; S.sources = r.sources || {}; S.sourceHashes = r.source_hashes || {};
   hideTip();
   const rec = r.recommendation, opts = r.options;
   const chosen = opts.find((o) => o.bidder === rec.choice);
@@ -426,51 +821,57 @@ function render(r) {
   const awardLabel = provisional ? "Provisional award recommendation" : rec.choice ? "Recommended award" : "Award recommendation";
   const paperLow = [...opts].filter((o) => o.paper_total != null).sort((a, b) => a.paper_total - b.paper_total)[0];
   const sections = [];
-  const sectionsNav = [["overview", "Overview"], ["comparison", "Bid options"], ["conflicts", "Conflicts"],
-    ["leveling", "Leveling sheet"], ["submittals", "Submittals"], ["drafts", "Drafts"], ["audit", "Audit trail"]];
+  const sectionsNav = [["overview", "Overview", "◇"], ["comparison", "Bid options", "≋"], ["conflicts", "Conflicts", "△"],
+    ["leveling", "Leveling sheet", "▦"], ["submittals", "Submittals", "▤"], ["drafts", "Drafts", "▱"], ["audit", "Audit trail", "↳"]];
   const exportName = r.review_id || r.package_path?.split("/").pop() || currentPackage()?.review_id;
+  const leveling = levelingSheet(r.leveling, exportName);
 
   // hero
-  const left = h("div", { className: "card" },
-    h("div", { className: "label" }, awardLabel),
-    h("h2", { className: "choice" }, rec.choice || "No recommendation"),
-    r.package ? h("p", { className: "sub" }, r.package) : null,
+  const decision = h("div", { className: "decision" },
+    h("div", { className: "eyebrow" }, awardLabel),
+    h("div", { className: "decision-identity" },
+      h("h3", { className: "choice" }, rec.choice || "No recommendation"),
+      chosen && chosen.leveled_total != null ? h("span", { className: "award-value" },
+        money(chosen.leveled_total), h("small", {}, "Leveled total")) : null),
     h("div", { className: "row" },
       h("span", {}, "Confidence " + pct(rec.confidence)),
       h("span", { className: "meter", "aria-hidden": "true" }, h("i", { style: { width: pct(rec.confidence) } })),
       rec.handoff.needs_human ? chip("serious", "Human review required") : null),
+    paperLow && chosen && paperLow.bidder !== chosen.bidder && paperLow.leveled_total != null
+      ? h("p", { className: "decision-context" }, `Lowest stated bid ${paperLow.bidder} levels to ${money(paperLow.leveled_total)}.`) : null,
     rec.handoff.needs_human ? h("div", { className: "handoff" }, h("b", {}, "Question for the reviewer"),
       h("div", {}, rec.handoff.question || rec.handoff.reason || "Review the open issues before making an award.")) : null,
-    rec.reasons.length ? h("ul", { className: "reasons" }, rec.reasons.slice(0, 2).map((x) => h("li", {}, x))) : null,
-    rec.reasons.length > 2 ? h("details", { className: "more-reasons" }, h("summary", {}, "More award rationale"),
-      h("ul", { className: "reasons" }, rec.reasons.slice(2).map((x) => h("li", {}, x)))) : null);
+    rec.reasons.length ? h("details", { className: "more-reasons", open: !rec.choice }, h("summary", {}, "Award rationale"),
+      h("ul", { className: "reasons" }, rec.reasons.map((x) => h("li", {}, x)))) : null);
   const tiles = h("div", { className: "tiles" },
-    chosen ? h("div", { className: "tile" }, h("div", { className: "label" }, "Leveled total, " + chosen.bidder), h("div", { className: "v" }, money(chosen.leveled_total)),
-      paperLow && paperLow.bidder !== chosen.bidder ? h("div", { className: "small muted" }, `Lowest stated bid ${paperLow.bidder} levels to ${money(paperLow.leveled_total)}`) : null) : null,
-    chosen && chosen.p_late != null ? h("div", { className: "tile" }, h("div", { className: "label" }, "Chance of late delivery"), h("div", { className: "v" }, pct(chosen.p_late)),
-      h("div", { className: "small muted" }, "P50 arrival " + fdate(chosen.arrival_p50) + " · needed " + fdate(r.need_by))) : null,
-    h("div", { className: "tile wide" }, h("div", { className: "label" },
-      r.conflicts.length ? h("a", { href: "#conflicts" }, "Conflicts between documents") : "Conflicts between documents"),
+    h("div", { className: "tile" }, h("div", { className: "label" }, "Chance of late delivery"),
+      h("div", { className: "v" }, pct(chosen?.p_late)),
+      chosen?.arrival_p50 ? h("div", { className: "small muted" }, "P50 " + fdate(chosen.arrival_p50)) : null,
+      r.need_by ? h("div", { className: "small muted" }, "Need by " + fdate(r.need_by)) : null),
+    h("div", { className: "tile" }, h("div", { className: "label" },
+      r.conflicts.length ? h("a", { href: "#conflicts" }, "Document conflicts") : "Document conflicts"),
       h("div", { className: "v" }, String(r.conflicts.length)),
       r.outbox.length ? h("a", { className: "small", href: "#drafts", id: "draft-count" }, draftCount(r)) : null));
-  sections.push(h("section", { id: "overview", className: "hero" }, left, tiles));
+  sections.push(h("section", { id: "overview", className: "hero" },
+    h("h2", { className: "review-title" }, r.package || "Package review"), h("div", { className: "award-grid" }, decision, tiles)));
 
   if (r.meta.warnings?.length) sections.push(h("section", { className: "card" }, h("h2", {}, "Review warnings"),
     h("ul", {}, r.meta.warnings.map((warning) => h("li", {}, warning)))));
   // charts
   sections.push(h("section", { id: "comparison", className: "grid2" },
-    h("div", { className: "card" }, h("h2", {}, "Paper total vs leveled total"), h("p", { className: "sub" }, "Leveling adjusts the stated price for scope gaps where verified pricing exists."),
+    h("div", { className: "card chart-card" }, h("h2", {}, "Paper total vs leveled total"), h("p", { className: "sub" }, "Scope gaps are adjusted where verified pricing exists."),
       h("div", { className: "legend" }, h("span", {}, h("i", { style: { background: "var(--series-2)" } }), "Paper total"), h("span", {}, h("i", { style: { background: "var(--series-1)" } }), "Leveled total")),
       scrollRegion("Bid total chart", dumbbell(opts, rec.choice, provisional))),
-    h("div", { className: "card" }, h("h2", {}, "When would each bidder's equipment arrive?"), h("p", { className: "sub" }, "Forecast arrival dates on the planned award scenario. Bars show P10 to P90 and dots show the median (P50)."),
-      scrollRegion("Arrival forecast chart", arrivals(opts, r.need_by)))));
+    h("div", { className: "card chart-card" }, h("h2", {}, "When would each bidder's equipment arrive?"), h("p", { className: "sub" }, "Bars show P10 to P90 arrival ranges. Dots mark the median."),
+      scrollRegion("Arrival forecast chart", arrivals(opts, r.need_by, rec.choice)))));
 
   // options table (the charts' table view)
   sections.push(h("section", { className: "card" }, h("h2", {}, "Bid options"), h("p", { className: "sub" }, "Sorted by leveled total. Open an arrival date to see the forecast range."),
     scrollRegion("Bid options table", h("table", { className: "option-table" },
       h("thead", {}, h("tr", {}, ["Bidder", "Paper total", "Leveled total", "Submittal", "Quoted lead time", "P50 arrival", "Chance of delay", "Status"].map((x, i) => column(x, { className: [1, 2, 6].includes(i) ? "num" : "" })))),
       h("tbody", {}, [...opts].sort(byTotal).map((o) => h("tr", {},
-        rowHeading(o.bidder), h("td", { className: "num" }, money(o.paper_total)), h("td", { className: "num" }, money(o.leveled_total)),
+        rowHeading(h("div", { className: "cell" }, o.bidder, leveling.inspectLink(o.bidder))),
+        h("td", { className: "num" }, money(o.paper_total)), h("td", { className: "num" }, money(o.leveled_total)),
         h("td", {}, o.compliance_action ? chip(...STAMP[o.compliance_action]) : h("span", { className: "muted small" }, "Not reviewed")),
         h("td", { className: "small" }, h("div", { className: "cell" }, o.lead_time?.text || "—", cite(o.lead_time?.evidence))),
         h("td", {}, o.arrival_p50 ? h("details", {}, h("summary", { className: "tnum" }, fdate(o.arrival_p50)),
@@ -484,66 +885,9 @@ function render(r) {
   if (r.conflicts.length) sections.push(h("section", { id: "conflicts", className: "card" }, h("h2", {}, "Conflicts between documents"),
     h("ul", { className: "conflicts" }, r.conflicts.map((c) => h("li", {}, c)))));
 
-  // leveling matrix
-  const bids = [...r.leveling.bids].sort(byTotal);
-  const covCell = (b, sc) => {
-    const c = b.coverage.find((x) => x.scope_id === sc.scope_id), plug = b.plugs.find((p) => p.scope_id === sc.scope_id);
-    const kids = [c?.status === "INCLUDED" ? h("span", {}, c.price != null ? money(c.price) : h("span", { className: "muted" },
-      c.note?.startsWith("covered") ? "In base price" : "Included")) : c ? chip(...COVER[c.status]) : "—"];
-    if (plug) kids.push(h("details", { className: "small" }, h("summary", {}, plug.amount != null ? "Plug " + money(plug.amount) : "Estimator needed"), plug.basis));
-    if (c?.evidence) kids.push(cite(c.evidence));
-    return h("td", {}, h("div", { className: "cell" }, kids));
-  };
-  sections.push(h("section", { id: "leveling", className: "card" }, h("div", { className: "row" }, h("h2", {}, "Leveling sheet"), h("span", { className: "spacer" }),
-    exportName ? h("a", { href: `/api/export/${encodeURIComponent(exportName)}.xlsx`, download: "" }, "Download workbook (.xlsx)") : null),
-    h("p", { className: "sub" }, "Page buttons open source quotes. Expand a plug to see the basis for its estimate."),
-    scrollRegion("Leveling sheet table", h("table", { className: "matrix" },
-      h("thead", {}, h("tr", {}, column("Scope item"), bids.map((b) => column(b.bidder)))),
-      h("tbody", {}, r.leveling.scope.map((sc) => h("tr", {}, rowHeading(h("div", { className: "cell" }, sc.scope_id + " " + sc.name, cite(sc.evidence, "RFQ p." + sc.evidence?.page))), bids.map((b) => covCell(b, sc)))),
-        h("tr", { className: "total" }, rowHeading("Stated total"), bids.map((b) => h("td", {}, h("div", { className: "cell" }, money(b.base_total), cite(b.base_evidence),
-          b.arithmetic_flag ? h("details", { className: "small" }, h("summary", {}, "Arithmetic issue"), b.arithmetic_flag) : null)))),
-        h("tr", {}, rowHeading("Known plugs added"), bids.map((b) => h("td", { className: "tnum" }, money(b.plugs.reduce((sum, plug) => sum + (plug.amount ?? 0), 0)),
-          b.plugs.some((plug) => plug.amount == null) ? h("div", { className: "small muted" }, "Gaps remain") : null))),
-        h("tr", { className: "total" }, rowHeading("Leveled total"), bids.map((b) => h("td", { className: "tnum" }, money(b.leveled_total)))),
-        h("tr", {}, rowHeading("Lead time"), bids.map((b) => h("td", { className: "small" }, b.lead_time ? h("div", { className: "cell" }, b.lead_time.text, cite(b.lead_time.evidence)) : "—"))),
-        h("tr", {}, rowHeading("Commercial risks"), bids.map((b) => h("td", { className: "small" }, b.risk_flags.length ? b.risk_flags.map((f) => h("div", {}, f)) : h("span", { className: "muted" }, "None flagged")))))))));
-
-  // submittal review
+  sections.push(leveling.section);
   for (const [index, [who, rep]] of Object.entries(r.compliance).entries()) {
-    const problems = rep.findings.filter((f) => f.verdict !== "COMPLIES");
-    const n = (v) => rep.findings.filter((f) => f.verdict === v).length;
-    const articleId = index ? `submittal-${index + 1}` : "submittals";
-    const tbody = h("tbody", { id: `${articleId}-findings` });
-    const fill = (all) => {
-      const findings = all ? rep.findings : problems;
-      const rows = findings.map((f) => h("tr", {},
-        rowHeading(f.requirement.clause, f.requirement.critical ? h("div", { className: "small muted" }, "Critical") : null),
-        h("td", {}, h("div", { className: "cell" }, f.requirement.text, cite(f.requirement.evidence, "Spec p." + f.requirement.evidence?.page))),
-        h("td", {}, h("div", { className: "cell" }, f.submittal_value || "—", cite(f.submittal_evidence, "Submittal p." + f.submittal_evidence?.page))),
-        h("td", {}, chip(...VERDICT[f.verdict]), h("details", { className: "small" }, h("summary", {}, "Finding details"),
-          h("div", {}, f.rationale), f.reviewer_comment ? h("div", {}, f.reviewer_comment) : null,
-          f.handoff.needs_human ? h("div", { className: "handoff" }, f.handoff.question || f.handoff.reason || "Reviewer input required.") : null)),
-        h("td", { className: "small muted" }, METHOD[f.method] || f.method),
-        h("td", { className: "num" }, pct(f.confidence), f.handoff.needs_human ? h("div", {}, chip("serious", "Human review")) : null)));
-      if (!rows.length) rows.push(h("tr", {}, h("td", { colspan: 6, className: "muted" },
-        rep.findings.length ? `All ${rep.findings.length} checked requirements comply.` : "No requirements were available to check.")));
-      tbody.replaceChildren(...rows);
-    };
-    const canToggle = problems.length < rep.findings.length;
-    fill(false);
-    const toggle = h("button", { "aria-controls": tbody.id, onclick: () => {
-      const all = toggle.dataset.all !== "1";
-      toggle.dataset.all = all ? "1" : "0";
-      toggle.textContent = all ? "Show problems only" : `Show all ${rep.findings.length} requirements`;
-      fill(all);
-    } }, `Show all ${rep.findings.length} requirements`);
-    sections.push(h("section", { id: articleId, className: "card" },
-      h("div", { className: "row" }, h("h2", {}, `Submittal review: ${who}`), chip(...STAMP[rep.action_code]), h("span", { className: "spacer" }), canToggle ? toggle : null),
-      h("p", { className: "sub" }, rep.action_rationale),
-      h("p", { className: "sub" }, `${n("COMPLIES")} comply · ${n("DEVIATES")} deviate · ${n("MISSING")} missing · ${n("NEEDS_REVIEW")} need review`),
-      rep.handoff?.needs_human ? h("p", { className: "handoff" }, rep.handoff.question || rep.handoff.reason || "A reviewer should confirm the submittal findings.") : null,
-      scrollRegion(`Submittal findings table for ${who}`, h("table", { className: "submittal-table" },
-        h("thead", {}, h("tr", {}, ["Clause", "Specification requires", "Submittal shows", "Verdict", "Method", "Confidence"].map((x, i) => column(x, { className: i === 5 ? "num" : "" })))), tbody))));
+    sections.push(submittalSection(who, rep, index ? `submittal-${index + 1}` : "submittals"));
   }
 
   // outbox
@@ -554,11 +898,15 @@ function render(r) {
     h("details", {}, h("summary", {}, "Show specialist calls"), h("ol", {}, r.trail.map((x) => h("li", {}, x))))));
   const nav = h("nav", { className: "review-nav", "aria-label": "Review sections" }, sectionsNav
     .filter(([id]) => sections.some((section) => section.id === id))
-    .map(([id, label]) => h("a", { href: `#${id}` }, label)));
-  $("#main").replaceChildren(nav, ...sections);
+    .map(([id, label, icon]) => h("a", { href: `#${id}` }, h("span", { className: "nav-icon", "aria-hidden": "true" }, icon), label)));
+  $("#rail-nav").replaceChildren(nav);
+  $("#main").replaceChildren(...sections);
+  scheduleRailUpdate();
 
   const m = r.meta;
-  $("#foot").textContent = `${m.provider} · ${m.model} · ${m.llm_calls} model calls · ${m.cache_hits} cache hits · ${m.input_tokens.toLocaleString()} input / ${m.output_tokens.toLocaleString()} output tokens · $${m.cost_usd.toFixed(4)} at list price · ${m.seconds.toFixed(1)} s`;
+  const cost = m.warnings?.some((message) => message.includes("Cost is unavailable"))
+    ? "List price unavailable" : `$${m.cost_usd.toFixed(4)} at list price`;
+  $("#foot").textContent = `${m.provider} · ${m.model} · ${m.llm_calls} model calls · ${m.cache_hits} cache hits · ${m.input_tokens.toLocaleString()} input / ${m.output_tokens.toLocaleString()} output tokens · ${cost} · ${m.seconds.toFixed(1)} s`;
 }
 
 function draftCount(review) {
@@ -638,16 +986,20 @@ function showPackageFiles(pkg) {
   $("#file-list").replaceChildren(...roles.map(([role, names]) => h("li", {}, h("b", {}, fileRoles[role] || human(role)), " · " + names.join(", "))));
 }
 
-function empty(title, description) {
-  S.review = null; S.sources = {};
+function empty(title, description, withImage = false) {
+  S.review = null; S.sources = {}; S.sourceHashes = {};
   hideTip();
-  $("#main").replaceChildren(h("section", { className: "card empty" }, h("h2", {}, title), description ? h("p", {}, description) : null));
+  $("#rail-nav").replaceChildren();
+  const text = [h("h2", {}, title), description ? h("p", {}, description) : null];
+  $("#main").replaceChildren(h("section", { className: withImage ? "card empty with-image" : "card empty" },
+    withImage ? [h("div", { className: "empty-copy" }, text), h("div", { className: "empty-visual", "aria-hidden": "true" })] : text));
   $("#foot").replaceChildren();
 }
 
 function showSettings(st) {
   if (!st) {
     $("#model").textContent = "Model settings unavailable";
+    $("#model").dataset.state = "unavailable";
     $("#setup").textContent = "Reload to check the review configuration.";
     return;
   }
@@ -656,6 +1008,7 @@ function showSettings(st) {
   S.settings = { ...st, review_available: st.review_available ?? Boolean(live || replay) };
   const mode = live ? "Live" : replay ? "Replay" : "Setup required";
   $("#model").textContent = `${({ openai: "OpenAI", gemini: "Gemini", anthropic: "Anthropic" })[st.provider] || human(st.provider)} · ${mode}`;
+  $("#model").dataset.state = live ? "live" : replay ? "replay" : "unavailable";
   $("#model").title = `${st.provider} · ${st.model}`;
   $("#setup").textContent = live ? "" : replay ? "Replay can run inputs with recorded model responses. A live model is needed for new documents."
     : st.offline ? "No recorded responses are available. Disable PLUMB_OFFLINE to use a configured model."
@@ -669,7 +1022,7 @@ async function loadSaved() {
   showPackageFiles(pkg);
   controlState();
   if (!pkg) {
-    empty("No packages available", "Upload a package with at least one bid to start a review.");
+    empty("No packages available", "Upload a package with at least one bid to start a review.", true);
     return;
   }
   empty("Loading saved review");
@@ -681,7 +1034,7 @@ async function loadSaved() {
     if (selection !== S.selection) return;
     if (err.status === 404) {
       empty("No saved review", S.settings?.review_available ? "Run a review to compare scope, compliance and delivery risk."
-        : "Configure a live model or provide recorded responses to run a review.");
+        : "Configure a live model or provide recorded responses to run a review.", true);
     } else {
       empty("Saved review unavailable", err.message);
     }
