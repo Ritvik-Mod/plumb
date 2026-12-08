@@ -62,18 +62,20 @@ def _norm(h) -> str:
 
 
 def _map_headers(row: list) -> dict[str, int]:
-    """Column for each field. Names are tried in order (most specific first); among the free columns
-    a name matches as a whole word, an exact header beats one starting with it, which beats one
-    merely containing it ("ROJ Date" over "ROJ Milestone ID")."""
+    """Assign exact aliases first, then match remaining fields to longer header text."""
     found: dict[str, int] = {}
     cells = [_norm(c) for c in row]
     for field, names in _HEADERS.items():
-        for name in names:
-            hits = [(0 if c == name else 1 if c.startswith(name + " ") else 2, i) for i, c in enumerate(cells)
-                    if c and i not in found.values() and re.search(rf"\b{re.escape(name)}\b", c)]
-            if hits:
-                found[field] = min(hits)[1]
-                break
+        exact = [(names.index(c), i) for i, c in enumerate(cells) if c in names and i not in found.values()]
+        if exact:
+            found[field] = min(exact)[1]
+    for field, names in _HEADERS.items():
+        if field in found:
+            continue
+        hits = [(not c.startswith(name + " "), priority, i) for priority, name in enumerate(names)
+                for i, c in enumerate(cells) if c and i not in found.values() and re.search(rf"\b{re.escape(name)}\b", c)]
+        if hits:
+            found[field] = min(hits)[2]
     return found
 
 
@@ -121,7 +123,7 @@ def load_equipment(path) -> list[EquipmentItem]:
     for sheet, rnum, cells in rows:
         if cols is None or sheet != sheet_of_header:
             m = _map_headers(cells)
-            if "tag" in m and "required_on_job" in m and len(m) >= 3:
+            if "tag" in m and "required_on_job" in m:
                 cols, sheet_of_header = m, sheet
             continue
         get = lambda f: cells[cols[f]] if f in cols and cols[f] < len(cells) else None  # noqa: E731
@@ -155,9 +157,13 @@ def load_equipment(path) -> list[EquipmentItem]:
 
 def submittal_state(status: str | None) -> str:
     s = (status or "").lower()
+    if re.search(r"\b(?:not (?:yet )?submitted|unsubmitted|awaiting (?:first )?submission|pending submission)\b", s):
+        return "not_started"
     if re.search(r"revise|resubmit|r&r|rejected|returned", s):
         return "returned"
-    if re.search(r"approved|released|no exception|aan", s):
+    if re.search(r"\b(?:not (?:yet )?(?:approved|released)|unapproved|awaiting approval|approval pending|pending approval|to be approved)\b", s):
+        return "in_review"
+    if re.search(r"\b(?:approved|released|no exceptions?|aan)\b", s):
         return "approved"
     if re.search(r"submitted|review|pending review", s):
         return "in_review"

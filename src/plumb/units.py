@@ -29,7 +29,7 @@ _UNITS: dict[str, tuple[str, float]] = {
 
 _QTY = re.compile(
     r"(?P<num>\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)\s*(?P<y>[yY]/\d+)?\s*"
-    r"(?:rms\s+)?(?:symmetrical\s+)?(?P<unit>kaic|kair|ka|kva|mva|kw|mw|kv|vac|volts?|amperes?|amps?|a|v|va|w|%|percent|pct|years?|yrs?|yr|months?|mo|weeks?|wks?|wk|days?|mm|inch(?:es)?|in|hz|tons?)\b",
+    r"(?:rms\s+)?(?:symmetrical\s+)?(?P<unit>kaic|kair|ka|kva|mva|kw|mw|kv|vac|volts?|amperes?|amps?|a|v|va|w|%|percent|pct|years?|yrs?|yr|months?|mo|weeks?|wks?|wk|days?|mm|inch(?:es)?|in|hz|tons?)(?!\w)",
     re.I,
 )
 

@@ -2,7 +2,7 @@ from datetime import date
 from pathlib import Path
 
 from plumb.agents.leadtime import _as_lead_time, forecast_lead_time
-from plumb.agents.risk import load_equipment, simulate
+from plumb.agents.risk import load_equipment, simulate, submittal_state
 from plumb.schemas import EquipmentItem
 from plumb.units import lead_time_basis, parse_weeks_all
 
@@ -27,6 +27,19 @@ def test_a_missing_approval_date_is_read_cautiously_and_asked_for():
     dated, undated = simulate(chiller(), AS_OF), simulate(chiller(submittal_date=None), AS_OF)
     assert undated.p_late > dated.p_late
     assert any("approval date" in a for a in undated.actions)
+
+
+def test_pending_approval_does_not_start_manufacturing():
+    assert submittal_state("Not yet submitted") == "not_started"
+    pending = simulate(chiller(submittal_status="Not yet approved"), AS_OF)
+    assert pending.review_cycles_expected > 0
+    assert pending.arrival_p50 > simulate(chiller(), AS_OF).arrival_p50
+
+
+def test_zero_week_lead_time_requests_input_when_no_reference_exists():
+    forecast = forecast_lead_time("Custom cabinet", quoted="0 weeks")
+    assert forecast.p50_weeks is None
+    assert forecast.handoff.needs_human
 
 
 def test_an_item_past_every_forecast_asks_whether_it_shipped():
@@ -65,3 +78,10 @@ def test_trackers_with_different_headers_give_the_same_fields():
     assert (tr.submittal_date, tr.required_on_job, tr.vendor) == (date(2026, 10, 28), date(2027, 7, 15), "Sinhagad Transformers Pvt. Ltd.")
     assert tr.quoted_lead_time == "16-18 weeks from drawing approval"
     assert swbd.order_date is None and swbd.planned_order_date == date(2027, 1, 8)
+
+
+def test_two_column_schedule_uses_exact_header_aliases(tmp_path):
+    path = tmp_path / "schedule.csv"
+    path.write_text("Tag notes,Equipment ID,Need By\nIgnore this,CH-1,2027-06-01\n")
+    item, = load_equipment(path)
+    assert (item.tag, item.required_on_job) == ("CH-1", date(2027, 6, 1))

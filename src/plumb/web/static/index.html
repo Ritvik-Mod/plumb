@@ -7,11 +7,12 @@
 <style>
 :root {
   color-scheme: light;
-  --page: #f9f9f9; --surface-1: #ffffff; --surface-2: #f3f3f3;
-  --text-primary: #191919; --text-secondary: #666666; --grid: #e7e7e7; --axis: #c2c2c2;
-  --border: rgba(11,11,11,0.10);
-  --series-1: #257de0; --series-2: #f47230;
-  --good: #0aac23; --warning: #fbb315; --serious: #f18a59; --critical: #dc3c3d; --good-text: #006c10;
+  --page: #eff3f7; --surface-1: #ffffff; --surface-2: #f4f7fa;
+  --text-primary: #17263b; --text-secondary: #4b5c70; --grid: #e8edf2; --axis: #a4b2c2;
+  --border: #d8e1ea; --border-control: #99a9bc;
+  --brand: #173956; --brand-text: #ffffff; --accent: #155a92; --accent-soft: #eaf3fb;
+  --series-1: #2379c1; --series-2: #bd5a20;
+  --good: #15723f; --warning: #fbb315; --serious: #a44717; --critical: #a62d40; --good-text: #106439; --error-text: #a62d40;
   --hl: rgba(255,196,0,0.35);
   --radius: 12px;
   font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -19,39 +20,66 @@
 @media (prefers-color-scheme: dark) {
   :root:where(:not([data-theme="light"])) {
     color-scheme: dark;
-    --page: #0b0b0b; --surface-1: #191919; --surface-2: #232323;
-    --text-primary: #efefef; --text-secondary: #9c9c9c; --grid: #303030; --axis: #474747;
-    --border: rgba(255,255,255,0.10); --series-1: #338ced; --series-2: #e76624; --good-text: #53c556;
+    --page: #111923; --surface-1: #1a2532; --surface-2: #212e3c;
+    --text-primary: #edf4fb; --text-secondary: #b1c0d0; --grid: #324255; --axis: #697b91;
+    --border: #36465a; --border-control: #71859b;
+    --brand: #122333; --brand-text: #ffffff; --accent: #9ed2ff; --accent-soft: #223b53;
+    --series-1: #58aaf0; --series-2: #f78a51; --good-text: #7bdb9f; --error-text: #ff99a7;
     --hl: rgba(255,196,0,0.28);
   }
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--page); color: var(--text-primary); font-size: 14px; line-height: 1.45; }
-header { position: sticky; top: 0; z-index: 5; background: var(--surface-1); border-bottom: 1px solid var(--border); }
-.bar { max-width: 1240px; margin: 0 auto; padding: 10px 20px; display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
-.brand { font-weight: 700; font-size: 18px; letter-spacing: -0.01em; margin-right: 8px; white-space: nowrap; }
-.brand small { font-weight: 400; color: var(--text-secondary); font-size: 13px; margin-left: 6px; }
-select, button { font: inherit; }
-select { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary); }
-button { cursor: pointer; border-radius: 8px; border: 1px solid var(--border); padding: 6px 12px; background: var(--surface-1); color: var(--text-primary); }
-button.primary { background: var(--text-primary); color: var(--surface-1); border-color: transparent; font-weight: 600; }
-button:disabled { opacity: .5; cursor: default; }
+a { color: var(--accent); text-underline-offset: 3px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+[hidden] { display: none !important; }
+.skip-link { position: fixed; top: 8px; left: 8px; z-index: 6; padding: 8px 12px; background: var(--surface-1); transform: translateY(-200%); }
+.skip-link:focus { transform: none; }
+header { background: var(--surface-1); border-bottom: 1px solid var(--border); }
+.brandbar { background: var(--brand); color: var(--brand-text); }
+.bar, .workbench { max-width: 1240px; margin: 0 auto; padding: 12px 24px; }
+.bar, .toolbar { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+.brand { display: flex; align-items: baseline; column-gap: 10px; flex-wrap: wrap; margin: 0; font-size: 20px; letter-spacing: -0.02em; }
+.brand small { font-weight: 400; color: #c7d8e7; font-size: 13px; letter-spacing: 0; }
+.mode { font-size: 12px; color: #e0ebf4; white-space: nowrap; }
+.toolbar label { font-weight: 600; }
+.toolbar select { min-width: min(180px, 100%); max-width: min(360px, 100%); }
+select, button, input { font: inherit; }
+select, button, input[type="date"] { min-height: 36px; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--border-control); background: var(--surface-1); color: var(--text-primary); }
+button { cursor: pointer; padding-inline: 12px; }
+button:hover { border-color: var(--accent); background: var(--accent-soft); }
+button.primary { background: var(--accent); color: var(--surface-1); border-color: transparent; font-weight: 650; }
+button.primary:hover { filter: brightness(.9); }
+button:disabled, select:disabled, input:disabled { opacity: .55; cursor: default; }
 .spacer { flex: 1; }
-.pill { font-size: 12px; color: var(--text-secondary); border: 1px solid var(--border); border-radius: 999px; padding: 3px 10px; white-space: nowrap; }
-main { max-width: 1240px; margin: 0 auto; padding: 20px; display: grid; gap: 16px; }
-.card { background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 20px; min-width: 0; }
-.card h2 { font-size: 15px; margin: 0 0 4px; }
+.inputs { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; margin-top: 8px; }
+.inputs details { min-width: 0; }
+.inputs .fields { display: flex; gap: 8px 14px; flex-wrap: wrap; padding-top: 8px; }
+.inputs .fields label { display: grid; gap: 3px; }
+.inputs ul { margin: 8px 0 4px; padding-left: 20px; overflow-wrap: anywhere; }
+.notice { margin: 8px 0 0; }
+.notice.error { color: var(--error-text); }
+[role="alert"]:empty, [role="status"]:empty { margin: 0; }
+main { max-width: 1240px; margin: 0 auto; padding: 20px 24px; display: grid; gap: 16px; }
+.review-nav { display: flex; flex-wrap: wrap; gap: 4px 18px; padding: 0 0 4px; }
+.review-nav a { display: inline-flex; min-height: 26px; align-items: center; }
+.card { background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; min-width: 0; }
+.card h2 { font-size: 18px; line-height: 1.28; margin: 0 0 6px; letter-spacing: -0.015em; }
+.card, .draft, .handoff, .tile { overflow-wrap: anywhere; }
 .sub { color: var(--text-secondary); font-size: 13px; margin: 0 0 12px; }
-.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-.hero { display: grid; grid-template-columns: 1.6fr 1fr; gap: 16px; }
+.grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.hero { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 16px; }
+.hero .card { border-top: 3px solid var(--accent); }
 .label { color: var(--text-secondary); font-size: 12px; }
-.choice { font-size: 30px; font-weight: 650; letter-spacing: -0.015em; margin: 2px 0 8px; }
+.card .choice { font-size: clamp(25px, 3.5vw, 36px); font-weight: 690; letter-spacing: -0.035em; margin: 4px 0 10px; }
 ul.reasons { margin: 10px 0 0; padding-left: 18px; }
 ul.reasons li { margin: 5px 0; }
-.tiles { display: grid; gap: 10px; }
-.tile { border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; }
+.more-reasons { margin-top: 8px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: 10px; align-content: start; }
+.tile { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+.tile.wide { grid-column: 1 / -1; }
 .tile .v { font-size: 22px; font-weight: 600; }
-.meter { height: 8px; border-radius: 999px; background: color-mix(in srgb, var(--series-1) 18%, transparent); overflow: hidden; width: 220px; display: inline-block; vertical-align: middle; margin-right: 8px; }
+.meter { height: 8px; border-radius: 999px; background: color-mix(in srgb, var(--series-1) 18%, transparent); overflow: hidden; width: min(124px, 100%); display: inline-block; }
 .meter > i { display: block; height: 100%; border-radius: 999px; background: var(--series-1); }
 .status { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; border-radius: 999px; padding: 2px 8px 2px 6px; white-space: nowrap; border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary); }
 .status .dot { width: 14px; height: 14px; border-radius: 50%; display: inline-grid; place-items: center; font-size: 10px; color: #fff; font-weight: 700; }
@@ -60,66 +88,103 @@ ul.reasons li { margin: 5px 0; }
 .status.neutral .dot { background: var(--axis); color: var(--text-primary); }
 .handoff { margin-top: 10px; border-left: 3px solid var(--serious); background: var(--surface-2); padding: 8px 12px; border-radius: 6px; }
 .conflicts { list-style: none; margin: 0; padding: 0; }
-.conflicts li { display: flex; gap: 10px; padding: 9px 0; border-top: 1px solid var(--grid); }
+.conflicts li { padding: 9px 0 9px 12px; border-top: 1px solid var(--grid); }
 .conflicts li:first-child { border-top: 0; }
-table { border-collapse: collapse; width: 100%; font-size: 13px; }
-th { text-align: left; font-weight: 600; color: var(--text-secondary); font-size: 12px; padding: 6px 8px; border-bottom: 1px solid var(--axis); white-space: nowrap; }
-td { padding: 7px 8px; border-bottom: 1px solid var(--grid); vertical-align: top; }
+table { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 13px; }
+th { text-align: left; font-weight: 600; }
+thead th { color: var(--text-secondary); background: var(--surface-2); font-size: 12px; padding: 8px; border-bottom: 1px solid var(--axis); white-space: nowrap; }
+td, tbody th { padding: 8px; border-bottom: 1px solid var(--grid); vertical-align: top; }
+tbody tr:nth-child(even) > * { background: var(--surface-2); }
+tbody tr:hover > *, tbody tr:focus-within > * { background: var(--accent-soft); }
+.matrix tr > :first-child { position: sticky; left: 0; z-index: 1; border-right: 1px solid var(--grid); min-width: 128px; width: 24%; background: var(--surface-1); }
+.matrix thead tr > :first-child, .matrix tbody tr:nth-child(even) > :first-child { background: var(--surface-2); }
+.matrix tbody tr:hover > :first-child, .matrix tbody tr:focus-within > :first-child { background: var(--accent-soft); }
+.matrix th[scope="col"]:not(:first-child) { min-width: 126px; white-space: normal; }
 td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-tr.total td { font-weight: 650; border-top: 1px solid var(--axis); }
-.scroll { overflow-x: auto; }
+tr.total > * { font-weight: 650; border-top: 1px solid var(--axis); }
+.scroll { overflow: auto; scrollbar-color: var(--axis) var(--surface-2); }
+.option-table td:last-child { min-width: 205px; }
+.submittal-table td:nth-child(2) { min-width: 230px; }
 .tnum { font-variant-numeric: tabular-nums; white-space: nowrap; }
-.cite { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text-primary); cursor: pointer; white-space: nowrap; }
+.cite { display: inline-flex; align-items: center; gap: 4px; min-height: 25px; font-size: 11px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--border-control); background: var(--surface-1); color: var(--text-primary); white-space: nowrap; }
 .cite:hover { border-color: var(--series-1); }
-.cite .ok { color: var(--good-text); font-weight: 700; } .cite .bad { color: var(--critical); font-weight: 700; }
+.cite .ok { color: var(--good-text); font-weight: 700; } .cite .bad { color: var(--error-text); font-weight: 700; }
 .cell { display: grid; gap: 3px; justify-items: start; }
 .muted { color: var(--text-secondary); }
 .small { font-size: 12px; }
-.chart { width: 100%; height: auto; display: block; overflow: visible; }
+.chart { width: 100%; min-width: 400px; height: auto; display: block; }
 .chart text { fill: var(--text-secondary); font-size: 11px; }
 .chart .ink { fill: var(--text-primary); }
-.legend { display: flex; gap: 14px; font-size: 12px; color: var(--text-secondary); margin: -4px 0 8px; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--text-secondary); margin: 0 0 8px; }
 .legend span { display: inline-flex; align-items: center; gap: 6px; }
 .legend i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
-#tip { position: fixed; pointer-events: none; z-index: 20; background: var(--surface-1); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 12px; box-shadow: 0 4px 16px rgba(0,0,0,.12); display: none; max-width: 300px; }
+#tip { position: fixed; pointer-events: none; z-index: 20; background: var(--surface-1); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 12px; box-shadow: 0 4px 16px rgba(0,0,0,.12); display: none; max-width: min(300px, calc(100vw - 16px)); overflow-wrap: anywhere; }
+.chart g:focus-visible .hit-area { stroke: var(--accent); stroke-width: 2px; }
 #tip b { font-size: 13px; }
 .draft { border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; display: grid; gap: 6px; }
 .draft pre { white-space: pre-wrap; font: inherit; font-size: 13px; background: var(--surface-2); padding: 10px 12px; border-radius: 8px; margin: 0; max-height: 180px; overflow: auto; }
-.drafts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.drafts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-details summary { cursor: pointer; color: var(--text-secondary); }
-footer { max-width: 1240px; margin: 0 auto; padding: 4px 20px 40px; color: var(--text-secondary); font-size: 12px; }
-aside { position: fixed; top: 0; right: 0; height: 100vh; width: min(640px, 96vw); background: var(--surface-1); border-left: 1px solid var(--border); box-shadow: -8px 0 32px rgba(0,0,0,.12); transform: translateX(105%); transition: transform .18s ease; z-index: 10; display: flex; flex-direction: column; }
-aside.open { transform: none; }
-aside .head { padding: 14px 18px; border-bottom: 1px solid var(--border); display: grid; gap: 6px; }
-aside .body { overflow: auto; padding: 14px 18px; flex: 1; }
-aside blockquote { margin: 0; padding: 8px 12px; border-left: 3px solid var(--warning); background: var(--surface-2); border-radius: 6px; }
-aside img { width: 100%; border: 1px solid var(--border); border-radius: 6px; }
-.pagetext { white-space: pre-wrap; font-family: ui-monospace, Menlo, monospace; font-size: 12px; background: var(--surface-2); padding: 10px; border-radius: 6px; }
+details summary { cursor: pointer; color: var(--accent); }
+footer { max-width: 1240px; margin: 0 auto; padding: 4px 24px 32px; color: var(--text-secondary); font-size: 12px; }
+dialog { position: fixed; inset: 0 0 0 auto; margin: 0 0 0 auto; width: min(640px, 100%); max-width: none; height: 100%; max-height: none; padding: 0; background: var(--surface-1); color: var(--text-primary); border: 0; border-left: 1px solid var(--border); box-shadow: -8px 0 32px rgba(0,0,0,.2); }
+dialog[open] { display: flex; flex-direction: column; }
+dialog::backdrop { background: #0b172877; }
+body:has(dialog[open]) { overflow: hidden; }
+dialog .head { max-height: 45%; overflow: auto; padding: 14px 18px; border-bottom: 1px solid var(--border); display: grid; gap: 8px; overflow-wrap: anywhere; }
+dialog .head h2 { font-size: 16px; margin: 0; }
+dialog .body { overflow: auto; overscroll-behavior: contain; padding: 14px 18px; flex: 1; }
+dialog blockquote { margin: 0; padding: 8px 12px; border-left: 3px solid var(--warning); background: var(--surface-2); border-radius: 6px; }
+dialog img { width: 100%; border: 1px solid var(--border); border-radius: 6px; }
+.pagetext { white-space: pre-wrap; overflow-wrap: anywhere; font-family: ui-monospace, Menlo, monospace; font-size: 12px; background: var(--surface-2); padding: 10px; border-radius: 6px; }
 .pagetext mark { background: var(--hl); color: inherit; border-radius: 3px; }
-.empty { text-align: center; padding: 60px 20px; color: var(--text-secondary); }
-.progress { font-size: 13px; color: var(--text-secondary); }
-@media (max-width: 900px) { .hero, .grid2, .drafts { grid-template-columns: 1fr; } }
+.empty { padding: clamp(24px, 5vw, 56px); }
+.empty p { max-width: 62ch; color: var(--text-secondary); margin-bottom: 0; }
+@media (max-width: 900px) { .hero, .grid2, .drafts { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 560px) { .bar, .workbench, main, footer { padding-inline: 14px; } .card { padding: 14px; } .toolbar select { flex: 1; } .toolbar label { flex-basis: 100%; } .conflicts li { padding-left: 0; } }
 </style>
 </head>
 <body>
-<header><div class="bar">
-  <div class="brand">Plumb<small>procurement review</small></div>
-  <select id="pkg" aria-label="Package"></select>
-  <button class="primary" id="run">Run review</button>
-  <label class="pill" style="cursor:pointer">Upload files<input id="files" type="file" multiple hidden></label>
-  <span class="progress" id="progress"></span>
-  <span class="spacer"></span>
-  <span class="pill" id="model"></span>
-</div></header>
-<main id="main"><div class="card empty" id="empty">Pick a package and run a review.</div></main>
+<a class="skip-link" href="#main">Skip to review</a>
+<header>
+  <div class="brandbar"><div class="bar">
+    <h1 class="brand">Plumb <small>Procurement review</small></h1>
+    <span class="spacer"></span><span class="mode" id="model"></span>
+  </div></div>
+  <div class="workbench">
+    <div class="toolbar">
+      <label for="pkg">Package</label><select id="pkg" disabled></select>
+      <button class="primary" id="run" type="button" disabled>Run review</button>
+      <button id="upload" type="button" disabled>Upload documents</button>
+      <input id="files" type="file" multiple hidden>
+    </div>
+    <div class="inputs">
+      <details id="package-files" hidden><summary id="file-summary">Package documents</summary><ul id="file-list"></ul></details>
+      <details id="review-dates" hidden><summary>Review dates</summary>
+        <div class="fields">
+          <label>Planned award <input id="award-date" type="date"></label>
+          <label>Required on site <input id="need-by" type="date"></label>
+          <label>Evaluate as of <input id="as-of" type="date"></label>
+        </div>
+        <p class="small muted">Leave dates blank to use the package’s dates or defaults.</p>
+      </details>
+      <details id="upload-help"><summary>Upload guidance</summary>
+        <p class="small muted">Use names such as “RFQ”, “spec”, “submittal” and “schedule” to identify supporting files. Include at least one bid.</p>
+      </details>
+    </div>
+    <p class="small muted notice" id="setup"></p>
+    <p class="notice" id="progress" role="status"></p>
+    <p class="notice error" id="error" role="alert"></p>
+  </div>
+</header>
+<main id="main" tabindex="-1"><section class="card empty"><h2>Loading packages</h2></section></main>
 <footer id="foot"></footer>
-<aside id="ev" aria-label="Evidence"><div class="head" id="evhead"></div><div class="body" id="evbody"></div></aside>
+<dialog id="ev" aria-labelledby="evtitle"><div class="head" id="evhead"></div><div class="body" id="evbody" tabindex="0" role="region" aria-label="Source page"></div></dialog>
 <div id="tip" role="tooltip"></div>
 <script>
 "use strict";
 const $ = (s) => document.querySelector(s);
-const S = { review: null, packages: [], sources: {} };
+const S = { review: null, packages: [], sources: {}, saved: new Set(), settings: null, busy: false, selection: 0 };
 
 // DOM helper: strings become text nodes (document text is untrusted; never innerHTML it)
 function h(tag, props, ...kids) {
@@ -133,10 +198,26 @@ function h(tag, props, ...kids) {
   for (const c of kids.flat(Infinity)) if (c != null && c !== false) e.append(c instanceof Node ? c : document.createTextNode(String(c)));
   return e;
 }
-const money = (x) => x == null ? "n/a" : "$" + Math.round(x).toLocaleString("en-US");
-const pct = (x) => x == null ? "n/a" : Math.round(x * 100) + "%";
-const fdate = (iso) => !iso ? "n/a" : new Date(iso + "T00:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+const currency = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 2, minimumFractionDigits: 0 });
+const money = (x) => Number.isFinite(x) ? currency.format(x) : "—";
+const pct = (x) => Number.isFinite(x) ? Math.round(x * 100) + "%" : "—";
+const fdate = (iso) => !iso ? "—" : new Date(iso + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 const human = (s) => (s || "").replaceAll("_", " ").toLowerCase().replace(/^./, (c) => c.toUpperCase());
+const byTotal = (a, b) => (a.leveled_total ?? Infinity) - (b.leveled_total ?? Infinity);
+const column = (text, props) => h("th", { scope: "col", ...props }, text);
+const rowHeading = (...content) => h("th", { scope: "row" }, content);
+const scrollRegion = (label, ...content) => h("div", { className: "scroll", tabindex: 0, role: "region", "aria-label": label }, content);
+
+async function request(url, options) {
+  const res = await fetch(url, options);
+  if (!res.ok) {
+    const detail = (await res.json().catch(() => null))?.detail;
+    const message = Array.isArray(detail) ? detail.map((item) => item.msg).filter(Boolean).join(" ") : detail;
+    throw Object.assign(new Error(message || `Request failed (HTTP ${res.status}).`), { status: res.status });
+  }
+  return res;
+}
+const json = async (url, options) => (await request(url, options)).json();
 
 // status chip: color + icon + label, never color alone
 const ICON = { good: "✓", warning: "!", serious: "!", critical: "✕", neutral: "–" };
@@ -144,91 +225,147 @@ const chip = (level, text) => h("span", { className: "status " + level }, h("spa
 const STAMP = { APPROVED: ["good", "Approved"], APPROVED_AS_NOTED: ["good", "Approved as noted"], REVISE_AND_RESUBMIT: ["critical", "Revise & resubmit"], REJECTED: ["critical", "Rejected"], NEEDS_REVIEW: ["serious", "Needs review"] };
 const VERDICT = { COMPLIES: ["good", "Complies"], DEVIATES: ["critical", "Deviates"], MISSING: ["warning", "Not shown"], NEEDS_REVIEW: ["serious", "Needs review"] };
 const COVER = { INCLUDED: ["good", "Included"], EXCLUDED: ["serious", "Excluded"], SILENT: ["warning", "Silent"], QUALIFIED: ["warning", "Qualified"], BY_OTHERS: ["neutral", "By others"] };
-const METHOD = { "rule:numeric": "Code: units & numbers", "rule:text": "Code: text rule", "llm:judgment": "Model, quote checked", "no_evidence": "Nothing found" };
+const METHOD = { "rule:numeric": "Units and numbers", "rule:text": "Text rule", "llm:judgment": "Model judgment", "no_evidence": "No evidence" };
 
 // citation chip -> opens the page with the quote highlighted
 function cite(ev, label) {
-  if (!ev) return h("span", { className: "muted small" }, "no source");
+  if (!ev) return null;
   const where = label || ("page " + ev.page);
-  return h("button", { className: "cite", title: ev.verified ? "Quote found on the page" : (ev.note || "Quote not found"),
-    "aria-label": `Open source, ${where}: ${ev.verified ? "quote verified" : "quote not found"}`, onclick: () => openEvidence(ev) },
-    h("span", { className: ev.verified ? "ok" : "bad" }, ev.verified ? "✓" : "⚠"), label || ("p." + ev.page));
+  return h("button", { className: "cite", title: ev.verified ? "Quote verified" : ev.note || "Unverified quote",
+    "aria-label": `Open source, ${where}, ${ev.verified ? "quote verified" : "unverified quote"}`, "aria-haspopup": "dialog",
+    onclick: (event) => openEvidence(ev, event.currentTarget) },
+    h("span", { className: ev.verified ? "ok" : "bad", "aria-hidden": "true" }, ev.verified ? "✓" : "⚠"), label || ("p." + ev.page));
 }
 
-async function openEvidence(ev) {
+const dialog = $("#ev");
+let evidenceRequest, evidenceTrigger, evidenceImage;
+dialog.addEventListener("close", () => {
+  evidenceRequest?.abort();
+  if (evidenceImage) URL.revokeObjectURL(evidenceImage);
+  evidenceImage = null;
+  if (evidenceTrigger?.isConnected) evidenceTrigger.focus();
+});
+dialog.addEventListener("click", (event) => {
+  if (event.target === dialog && event.clientX < dialog.getBoundingClientRect().left) dialog.close();
+});
+
+async function openEvidence(ev, trigger) {
   const path = S.sources[ev.doc_id];
   const head = $("#evhead"), body = $("#evbody");
+  const close = h("button", { autofocus: "", onclick: () => dialog.close() }, "Close");
   head.replaceChildren(
-    h("div", { className: "row" }, h("b", {}, path ? path.split("/").pop() : ev.doc_id), h("span", { className: "muted" }, "page " + ev.page),
-      h("span", { className: "spacer" }), h("button", { onclick: () => $("#ev").classList.remove("open") }, "Close")),
-    h("div", { className: "row" }, ev.verified ? chip("good", "Quote found on this page" + (ev.match_score < 100 ? ` (match ${ev.match_score})` : "")) : chip("critical", "Quote NOT found in the document"),
+    h("div", { className: "row" }, h("h2", { id: "evtitle" }, path?.split("/").pop() || ev.doc_id),
+      h("span", { className: "muted" }, "Page " + ev.page), h("span", { className: "spacer" }), close),
+    h("div", { className: "row" }, ev.verified ? chip("good", "Quote verified") : chip("critical", "Unverified quote"),
+      ev.verified && Number.isFinite(ev.match_score) && ev.match_score < 100 ? h("span", { className: "small muted" }, `Match score ${Math.round(ev.match_score)}/100`) : null,
       ev.note ? h("span", { className: "small muted" }, ev.note) : null),
-    h("blockquote", {}, ev.quote || "(no quote)"));
-  body.replaceChildren(h("p", { className: "muted" }, "Loading page…"));
-  $("#ev").classList.add("open");
-  if (!path) { body.replaceChildren(h("p", { className: "muted" }, "Source file not available in this view.")); return; }
-  const q = encodeURIComponent(ev.quote || ""), p = encodeURIComponent(path);
-  const kids = [];
-  const txt = await fetch(`/api/page.json?path=${p}&page=${ev.page}&quote=${q}`).then((r) => r.ok ? r.json() : null);
-  if (path.toLowerCase().endsWith(".pdf")) {
-    const res = await fetch(`/api/page.png?path=${p}&page=${ev.page}&quote=${q}`);
-    if (res.ok) {
-      const top = parseFloat(res.headers.get("X-Highlight-Top"));
-      const img = h("img", { alt: `Page ${ev.page}`, src: URL.createObjectURL(await res.blob()) });
-      img.onload = () => { if (!isNaN(top)) body.scrollTop = Math.max(0, top * img.clientHeight - 120); };
-      kids.push(img);
-    }
+    ev.quote ? h("blockquote", {}, ev.quote) : null);
+  body.replaceChildren(h("p", { className: "muted", role: "status" }, "Loading source page…"));
+  body.scrollTop = 0;
+  evidenceTrigger = trigger;
+  dialog.showModal();
+  close.focus();
+  if (!path) {
+    body.replaceChildren(h("p", { className: "muted" }, "This saved review has no file linked to this citation."));
+    return;
   }
-  if (txt) {
-    const t = txt.text, a = txt.start, b = txt.end;
-    const pre = h("div", { className: "pagetext" }, a != null ? [t.slice(0, a), h("mark", {}, t.slice(a, b)), t.slice(b)] : t);
-    const title = txt.source === "ocr" ? "Scanned page: text read from the image by the model (OCR)" : txt.kind === "xlsx" ? "Spreadsheet sheet as Plumb read it" : "Page text as Plumb read it";
-    const block = path.toLowerCase().endsWith(".pdf") && txt.source !== "ocr" ? h("details", {}, h("summary", {}, title), pre) : h("div", {}, h("p", { className: "label" }, title), pre);
-    kids.push(block);
-    setTimeout(() => { const m = body.querySelector("mark"); if (m && !path.toLowerCase().endsWith(".pdf")) m.scrollIntoView({ block: "center" }); }, 50);
+
+  const controller = new AbortController();
+  evidenceRequest = controller;
+  const options = { signal: controller.signal };
+  const quote = ev.verified && ev.quote?.length <= 4000 ? ev.quote : "";
+  const query = new URLSearchParams({ path, page: ev.page, quote });
+  const hasPreview = /\.(pdf|png|jpe?g|webp|tiff?)$/i.test(path);
+  const [textResult, imageResult] = await Promise.allSettled([
+    json(`/api/page.json?${query}`, options),
+    hasPreview ? request(`/api/page.png?${query}`, options).then(async (res) => ({
+      blob: await res.blob(), top: Number.parseFloat(res.headers.get("X-Highlight-Top")),
+    })) : null,
+  ]);
+  if (controller.signal.aborted || !dialog.open) return;
+
+  const txt = textResult.value;
+  const preview = imageResult.value;
+  const content = [];
+  if (preview) {
+    evidenceImage = URL.createObjectURL(preview.blob);
+    const img = h("img", { alt: `Source document page ${ev.page}`, onload: () => {
+      if (Number.isFinite(preview.top)) body.scrollTop = Math.max(0, img.offsetTop - body.offsetTop + preview.top * img.height - 90);
+    }, src: evidenceImage });
+    content.push(img);
   }
-  body.replaceChildren(...(kids.length ? kids : [h("p", { className: "muted" }, "Could not load the page.")]));
+  if (txt?.text) {
+    const hasMark = ev.verified && Number.isInteger(txt.start) && Number.isInteger(txt.end) && txt.start >= 0 && txt.end > txt.start && txt.end <= txt.text.length;
+    const pre = h("div", { className: "pagetext" }, hasMark ? [
+      txt.text.slice(0, txt.start), h("mark", {}, txt.text.slice(txt.start, txt.end)), txt.text.slice(txt.end),
+    ] : txt.text);
+    const title = txt.source === "ocr" ? "Text read from the scanned page (OCR)" : txt.kind === "xlsx" ? "Spreadsheet sheet text" : "Extracted page text";
+    content.push(preview ? h("details", { open: !Number.isFinite(preview.top) && hasMark }, h("summary", {}, title), pre) : h("div", {}, h("p", { className: "label" }, title), pre));
+  }
+  if (!content.length) {
+    const detail = textResult.reason?.message || imageResult.reason?.message;
+    content.push(h("p", { className: "muted", role: "status" }, detail ? `Could not load the source page. ${detail}` : "No readable text is available for this page."));
+  }
+  body.replaceChildren(...content);
+  if (!preview) body.querySelector("mark")?.scrollIntoView({ block: "center" });
 }
 
 // ------------------------------------------------------------------ tooltip
 const tip = $("#tip");
 function showTip(evt, rows) { tip.replaceChildren(...rows); tip.style.display = "block"; moveTip(evt); }
-function moveTip(evt) { const x = Math.min(evt.clientX + 14, innerWidth - tip.offsetWidth - 8); tip.style.left = x + "px"; tip.style.top = (evt.clientY + 14) + "px"; }
+function moveTip(evt) {
+  const x = Math.max(8, Math.min(evt.clientX + 14, innerWidth - tip.offsetWidth - 8));
+  const y = Math.max(8, Math.min(evt.clientY + 14, innerHeight - tip.offsetHeight - 8));
+  tip.style.left = x + "px";
+  tip.style.top = y + "px";
+}
 function hideTip() { tip.style.display = "none"; }
-function hover(node, rows) {
+function hover(node, label, rows) {
   node.setAttribute("tabindex", "0");
-  node.addEventListener("pointermove", (e) => showTip(e, rows()));
+  node.setAttribute("role", "img");
+  node.setAttribute("aria-label", label);
+  node.addEventListener("pointerenter", (e) => showTip(e, rows()));
+  node.addEventListener("pointermove", moveTip);
   node.addEventListener("pointerleave", hideTip);
   node.addEventListener("focus", () => { const r = node.getBoundingClientRect(); showTip({ clientX: r.right, clientY: r.top }, rows()); });
   node.addEventListener("blur", hideTip);
+  node.addEventListener("keydown", (e) => { if (e.key === "Escape") hideTip(); });
 }
 
 // ------------------------------------------------------------------ charts
-function dumbbell(options, choice) {
-  const rows = [...options].filter((o) => o.leveled_total != null).sort((a, b) => a.leveled_total - b.leveled_total);
-  const vals = rows.flatMap((o) => [o.paper_total, o.leveled_total]).filter((v) => v != null);
-  const lo = Math.min(...vals), hi = Math.max(...vals), pad = (hi - lo) * 0.08 || 1;
-  const step = niceStep((hi - lo + 2 * pad) / 4);
+function dumbbell(options, choice, provisional) {
+  const rows = options.filter((o) => Number.isFinite(o.leveled_total) || Number.isFinite(o.paper_total)).sort(byTotal);
+  if (!rows.length) return h("p", { className: "muted" }, "No bid totals are available to compare.");
+  const vals = rows.flatMap((o) => [o.paper_total, o.leveled_total]).filter(Number.isFinite);
+  const lo = Math.min(...vals), hi = Math.max(...vals), pad = (hi === lo ? Math.max(Math.abs(lo) * 0.05, 1) : (hi - lo) * 0.08);
+  const step = Math.max(niceStep((hi - lo + 2 * pad) / 4), 0.01);
   const x0 = Math.floor((lo - pad) / step) * step, x1 = Math.ceil((hi + pad) / step) * step;
-  const W = 560, L = 118, R = 120, rowH = 34, T = 22, H = T + rows.length * rowH + 26;
+  const axisMoney = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", notation: "compact",
+    maximumFractionDigits: step >= 1e6 ? 1 : step >= 1e5 ? 2 : 3 });
+  const W = 560, L = 118, R = 120, rowH = 34, T = 30, H = T + rows.length * rowH + 26;
   const sx = (v) => L + (v - x0) / (x1 - x0) * (W - L - R);
-  const svg = h("svg:svg", { viewBox: `0 0 ${W} ${H}`, className: "chart", role: "img", "aria-label": "Paper total and leveled total by bidder" });
-  for (let v = x0; v <= x1 + 1; v += step) {
+  const svg = h("svg:svg", { viewBox: `0 0 ${W} ${H}`, className: "chart", role: "group", "aria-label": "Paper total and leveled total by bidder" });
+  for (let i = 0; i <= Math.round((x1 - x0) / step); i++) {
+    const v = x0 + i * step;
     svg.append(h("svg:line", { x1: sx(v), x2: sx(v), y1: T - 6, y2: H - 24, stroke: "var(--grid)", "stroke-width": 1 }));
-    svg.append(h("svg:text", { x: sx(v), y: H - 8, "text-anchor": "middle" }, "$" + (v / 1e6).toFixed(2) + "M"));
+    svg.append(h("svg:text", { x: sx(v), y: H - 8, "text-anchor": "middle" }, axisMoney.format(v)));
   }
   rows.forEach((o, i) => {
     const y = T + i * rowH + rowH / 2;
-    const g = h("svg:g", { style: { cursor: "default" } });
-    g.append(h("svg:rect", { x: 0, y: y - rowH / 2, width: W, height: rowH, fill: "transparent" }));
+    const g = h("svg:g", {});
+    g.append(h("svg:rect", { className: "hit-area", x: 1, y: y - rowH / 2 + 1, width: W - 2, height: rowH - 2, fill: "transparent" }));
     g.append(h("svg:text", { x: 0, y: y + 4, className: "ink" }, o.bidder.length > 16 ? o.bidder.slice(0, 15) + "…" : o.bidder));
-    if (o.paper_total != null) g.append(h("svg:line", { x1: sx(o.paper_total), x2: sx(o.leveled_total), y1: y, y2: y, stroke: "var(--axis)", "stroke-width": 2, "stroke-linecap": "round" }));
-    if (o.paper_total != null) g.append(h("svg:circle", { cx: sx(o.paper_total), cy: y, r: 5, fill: "var(--series-2)", stroke: "var(--surface-1)", "stroke-width": 2 }));
-    g.append(h("svg:circle", { cx: sx(o.leveled_total), cy: y, r: 5, fill: "var(--series-1)", stroke: "var(--surface-1)", "stroke-width": 2 }));
-    const tag = o.bidder === choice ? "✓ recommended" : o.blocking.length ? "✕ blocked" : "";
+    const hasPaper = Number.isFinite(o.paper_total), hasLeveled = Number.isFinite(o.leveled_total);
+    if (hasPaper && hasLeveled) g.append(h("svg:line", { x1: sx(o.paper_total), x2: sx(o.leveled_total), y1: y, y2: y, stroke: "var(--axis)", "stroke-width": 2, "stroke-linecap": "round" }));
+    if (hasPaper) g.append(h("svg:circle", { cx: sx(o.paper_total), cy: y, r: 6, fill: "var(--series-2)", stroke: "var(--surface-1)", "stroke-width": 1 }));
+    if (hasLeveled) g.append(h("svg:circle", { cx: sx(o.leveled_total), cy: y, r: 4, fill: "var(--series-1)", stroke: "var(--surface-1)", "stroke-width": 1 }));
+    const tag = o.blocking.length ? "✕ blocked" : o.bidder === choice ? (provisional ? "! provisional" : "✓ recommended") : "";
     if (tag) g.append(h("svg:text", { x: W - R + 12, y: y + 4, className: o.bidder === choice ? "ink" : "" }, tag));
-    hover(g, () => [h("b", {}, o.bidder), h("div", {}, "Leveled ", h("b", {}, money(o.leveled_total))), h("div", {}, "Paper " + money(o.paper_total)),
-      h("div", { className: "muted" }, "Gaps priced in: " + money(o.leveled_total - (o.paper_total || 0))), ...o.blocking.slice(0, 2).map((b) => h("div", { className: "muted" }, "✕ " + b))]);
+    hover(g, `${o.bidder}. Stated ${money(o.paper_total)}. Leveled ${money(o.leveled_total)}.`, () => [
+      h("b", {}, o.bidder), h("div", {}, "Leveled ", h("b", {}, money(o.leveled_total))), h("div", {}, "Stated " + money(o.paper_total)),
+      hasPaper && hasLeveled ? h("div", { className: "muted" }, "Difference " + money(o.leveled_total - o.paper_total)) : null,
+      ...o.blocking.slice(0, 2).map((b) => h("div", { className: "muted" }, "✕ " + b)),
+    ]);
     svg.append(g);
   });
   return svg;
@@ -236,39 +373,44 @@ function dumbbell(options, choice) {
 
 function niceStep(raw) { const p = Math.pow(10, Math.floor(Math.log10(raw))); const n = raw / p; return (n < 1.5 ? 1 : n < 3 ? 2 : n < 7 ? 5 : 10) * p; }
 
-function arrivals(options, needBy, choice) {
-  const rows = [...options].filter((o) => o.arrival_p50).sort((a, b) => a.leveled_total - b.leveled_total);
-  if (!rows.length || !needBy) return h("p", { className: "muted" }, "No need date or lead times, so delivery was not simulated.");
-  const t = (iso) => new Date(iso + "T00:00:00").getTime();
+function arrivals(options, needBy) {
+  const rows = options.filter((o) => o.arrival_p50).sort(byTotal);
+  if (!rows.length || !needBy) return h("p", { className: "muted" }, "An arrival forecast needs a required-on-site date and a quoted lead time.");
+  const t = (iso) => new Date(iso + "T00:00:00Z").getTime();
   const pts = rows.flatMap((o) => [t(o.arrival_p10 || o.arrival_p50), t(o.arrival_p90 || o.arrival_p50)]).concat([t(needBy)]);
   const lo = Math.min(...pts) - 20 * 864e5, hi = Math.max(...pts) + 20 * 864e5;
   const W = 560, L = 118, R = 120, rowH = 34, T = 22, H = T + rows.length * rowH + 26;
   const sx = (ms) => L + (ms - lo) / (hi - lo) * (W - L - R);
-  const svg = h("svg:svg", { viewBox: `0 0 ${W} ${H}`, className: "chart", role: "img", "aria-label": "Forecast arrival range by bidder against the need date" });
-  const d = new Date(lo); d.setDate(1);
-  while (d.getTime() <= hi) {
-    if (d.getTime() >= lo && d.getMonth() % 2 === 0) {
-      svg.append(h("svg:line", { x1: sx(d.getTime()), x2: sx(d.getTime()), y1: T - 6, y2: H - 24, stroke: "var(--grid)", "stroke-width": 1 }));
-      svg.append(h("svg:text", { x: sx(d.getTime()), y: H - 8, "text-anchor": "middle" }, d.toLocaleDateString("en-GB", { month: "short", year: "numeric" })));
-    }
-    d.setMonth(d.getMonth() + 1);
+  const svg = h("svg:svg", { viewBox: `0 0 ${W} ${H}`, className: "chart", role: "group", "aria-label": "Forecast arrival range by bidder against the need date" });
+  const first = new Date(lo), last = new Date(hi);
+  const months = (last.getUTCFullYear() - first.getUTCFullYear()) * 12 + last.getUTCMonth() - first.getUTCMonth();
+  const monthStep = Math.max(1, Math.ceil(months / 4));
+  for (let m = 0; m <= months; m += monthStep) {
+    const date = new Date(lo);
+    date.setUTCMonth(first.getUTCMonth() + m, 1);
+    const at = date.getTime();
+    if (at < lo) continue;
+    svg.append(h("svg:line", { x1: sx(at), x2: sx(at), y1: T - 6, y2: H - 24, stroke: "var(--grid)", "stroke-width": 1 }));
+    svg.append(h("svg:text", { x: sx(at), y: H - 8, "text-anchor": "middle" }, date.toLocaleDateString("en-GB", { month: "short", year: "2-digit", timeZone: "UTC" })));
   }
   const nx = sx(t(needBy));
   svg.append(h("svg:line", { x1: nx, x2: nx, y1: T - 14, y2: H - 24, stroke: "var(--text-primary)", "stroke-width": 1 }));
-  svg.append(h("svg:text", { x: nx, y: T - 16, "text-anchor": "middle", className: "ink" }, "need by " + fdate(needBy)));
+  svg.append(h("svg:text", { x: nx, y: T - 16, "text-anchor": "middle", className: "ink" }, "Need by " + fdate(needBy)));
   rows.forEach((o, i) => {
     const y = T + i * rowH + rowH / 2;
     const a = sx(t(o.arrival_p10 || o.arrival_p50)), b = sx(t(o.arrival_p90 || o.arrival_p50));
     const g = h("svg:g", {});
-    g.append(h("svg:rect", { x: 0, y: y - rowH / 2, width: W, height: rowH, fill: "transparent" }));
+    g.append(h("svg:rect", { className: "hit-area", x: 1, y: y - rowH / 2 + 1, width: W - 2, height: rowH - 2, fill: "transparent" }));
     g.append(h("svg:text", { x: 0, y: y + 4, className: "ink" }, o.bidder.length > 16 ? o.bidder.slice(0, 15) + "…" : o.bidder));
     g.append(h("svg:rect", { x: a, y: y - 4, width: Math.max(b - a, 2), height: 8, rx: 4, fill: "var(--series-1)", "fill-opacity": 0.35 }));
     g.append(h("svg:circle", { cx: sx(t(o.arrival_p50)), cy: y, r: 5, fill: "var(--series-1)", stroke: "var(--surface-1)", "stroke-width": 2 }));
-    const lvl = o.p_late >= 0.5 ? "✕" : o.p_late >= 0.2 ? "!" : "✓";
-    g.append(h("svg:text", { x: W - R + 12, y: y + 4, className: "ink" }, `${lvl} ${pct(o.p_late)} late`));
-    hover(g, () => [h("b", {}, o.bidder), h("div", {}, h("b", {}, pct(o.p_late)), " chance of arriving after " + fdate(needBy)),
-      h("div", {}, "P10 " + fdate(o.arrival_p10) + " · P50 " + fdate(o.arrival_p50) + " · P90 " + fdate(o.arrival_p90)),
-      h("div", { className: "muted" }, "Quoted: " + ((o.lead_time || {}).text || "n/a"))]);
+    const dates = "P10 " + fdate(o.arrival_p10) + " · P50 " + fdate(o.arrival_p50) + " · P90 " + fdate(o.arrival_p90);
+    const late = o.p_late == null ? "Risk unavailable" : `${pct(o.p_late)} late`;
+    g.append(h("svg:text", { x: W - R + 12, y: y + 4, className: "ink" }, late));
+    hover(g, `${o.bidder}. ${dates}. ${late}.`, () => [
+      h("b", {}, o.bidder), h("div", {}, late), h("div", {}, dates),
+      h("div", { className: "muted" }, "Quoted lead time " + (o.lead_time?.text || "—")),
+    ]);
     svg.append(g);
   });
   return svg;
@@ -277,162 +419,381 @@ function arrivals(options, needBy, choice) {
 // ------------------------------------------------------------------ sections
 function render(r) {
   S.review = r; S.sources = r.sources || {};
+  hideTip();
   const rec = r.recommendation, opts = r.options;
   const chosen = opts.find((o) => o.bidder === rec.choice);
+  const provisional = Boolean(rec.choice && rec.handoff.needs_human);
+  const awardLabel = provisional ? "Provisional award recommendation" : rec.choice ? "Recommended award" : "Award recommendation";
   const paperLow = [...opts].filter((o) => o.paper_total != null).sort((a, b) => a.paper_total - b.paper_total)[0];
   const sections = [];
+  const sectionsNav = [["overview", "Overview"], ["comparison", "Bid options"], ["conflicts", "Conflicts"],
+    ["leveling", "Leveling sheet"], ["submittals", "Submittals"], ["drafts", "Drafts"], ["audit", "Audit trail"]];
+  const exportName = r.review_id || r.package_path?.split("/").pop() || currentPackage()?.review_id;
 
   // hero
   const left = h("div", { className: "card" },
-    h("div", { className: "label" }, "Recommended award · " + (r.package || "")),
-    h("div", { className: "choice" }, rec.choice || "No recommendation"),
-    h("div", { className: "row" }, h("span", { className: "meter", role: "meter", "aria-valuenow": rec.confidence, "aria-valuemin": 0, "aria-valuemax": 1 }, h("i", { style: { width: pct(rec.confidence) } })),
-      h("span", {}, "Confidence " + pct(rec.confidence)), rec.handoff.needs_human ? chip("serious", "Needs a person") : chip("good", "No handoff needed")),
-    rec.handoff.needs_human ? h("div", { className: "handoff" }, h("b", {}, "Question for a person: "), rec.handoff.question || rec.handoff.reason) : null,
-    h("ul", { className: "reasons" }, rec.reasons.map((x) => h("li", {}, x))));
+    h("div", { className: "label" }, awardLabel),
+    h("h2", { className: "choice" }, rec.choice || "No recommendation"),
+    r.package ? h("p", { className: "sub" }, r.package) : null,
+    h("div", { className: "row" },
+      h("span", {}, "Confidence " + pct(rec.confidence)),
+      h("span", { className: "meter", "aria-hidden": "true" }, h("i", { style: { width: pct(rec.confidence) } })),
+      rec.handoff.needs_human ? chip("serious", "Human review required") : null),
+    rec.handoff.needs_human ? h("div", { className: "handoff" }, h("b", {}, "Question for the reviewer"),
+      h("div", {}, rec.handoff.question || rec.handoff.reason || "Review the open issues before making an award.")) : null,
+    rec.reasons.length ? h("ul", { className: "reasons" }, rec.reasons.slice(0, 2).map((x) => h("li", {}, x))) : null,
+    rec.reasons.length > 2 ? h("details", { className: "more-reasons" }, h("summary", {}, "More award rationale"),
+      h("ul", { className: "reasons" }, rec.reasons.slice(2).map((x) => h("li", {}, x)))) : null);
   const tiles = h("div", { className: "tiles" },
     chosen ? h("div", { className: "tile" }, h("div", { className: "label" }, "Leveled total, " + chosen.bidder), h("div", { className: "v" }, money(chosen.leveled_total)),
-      paperLow && paperLow.bidder !== chosen.bidder ? h("div", { className: "small muted" }, `Paper-low ${paperLow.bidder} levels to ${money(paperLow.leveled_total)}`) : null) : null,
+      paperLow && paperLow.bidder !== chosen.bidder ? h("div", { className: "small muted" }, `Lowest stated bid ${paperLow.bidder} levels to ${money(paperLow.leveled_total)}`) : null) : null,
     chosen && chosen.p_late != null ? h("div", { className: "tile" }, h("div", { className: "label" }, "Chance of late delivery"), h("div", { className: "v" }, pct(chosen.p_late)),
-      h("div", { className: "small muted" }, "P50 arrival " + fdate(chosen.arrival_p50) + " · need by " + fdate(r.need_by))) : null,
-    h("div", { className: "tile" }, h("div", { className: "label" }, "Issues found across documents"), h("div", { className: "v" }, String(r.conflicts.length)),
-      h("div", { className: "small muted" }, `${r.outbox.length} drafted messages await approval`)));
-  sections.push(h("section", { className: "hero" }, left, tiles));
+      h("div", { className: "small muted" }, "P50 arrival " + fdate(chosen.arrival_p50) + " · needed " + fdate(r.need_by))) : null,
+    h("div", { className: "tile wide" }, h("div", { className: "label" },
+      r.conflicts.length ? h("a", { href: "#conflicts" }, "Conflicts between documents") : "Conflicts between documents"),
+      h("div", { className: "v" }, String(r.conflicts.length)),
+      r.outbox.length ? h("a", { className: "small", href: "#drafts", id: "draft-count" }, draftCount(r)) : null));
+  sections.push(h("section", { id: "overview", className: "hero" }, left, tiles));
 
-  if (r.conflicts.length) sections.push(h("section", { className: "card" }, h("h2", {}, "Conflicts between documents"),
-    h("p", { className: "sub" }, "Things one document says that another contradicts, found by cross-checking the specialists' outputs."),
-    h("ul", { className: "conflicts" }, r.conflicts.map((c) => h("li", {}, chip("serious", "Conflict"), h("span", {}, c))))));
-
+  if (r.meta.warnings?.length) sections.push(h("section", { className: "card" }, h("h2", {}, "Review warnings"),
+    h("ul", {}, r.meta.warnings.map((warning) => h("li", {}, warning)))));
   // charts
-  sections.push(h("section", { className: "grid2" },
-    h("div", { className: "card" }, h("h2", {}, "Paper total vs leveled total"), h("p", { className: "sub" }, "Leveling prices each bid's exclusions and silent items from what the other bidders quoted."),
+  sections.push(h("section", { id: "comparison", className: "grid2" },
+    h("div", { className: "card" }, h("h2", {}, "Paper total vs leveled total"), h("p", { className: "sub" }, "Leveling adjusts the stated price for scope gaps where verified pricing exists."),
       h("div", { className: "legend" }, h("span", {}, h("i", { style: { background: "var(--series-2)" } }), "Paper total"), h("span", {}, h("i", { style: { background: "var(--series-1)" } }), "Leveled total")),
-      dumbbell(opts, rec.choice)),
-    h("div", { className: "card" }, h("h2", {}, "When would each bidder's equipment arrive?"), h("p", { className: "sub" }, "20,000 simulated schedules per bid: submittal reviews, manufacturing and shipping. Bar = P10 to P90, dot = P50, if awarded on the planned date."),
-      arrivals(opts, r.need_by, rec.choice))));
+      scrollRegion("Bid total chart", dumbbell(opts, rec.choice, provisional))),
+    h("div", { className: "card" }, h("h2", {}, "When would each bidder's equipment arrive?"), h("p", { className: "sub" }, "Forecast arrival dates on the planned award scenario. Bars show P10 to P90 and dots show the median (P50)."),
+      scrollRegion("Arrival forecast chart", arrivals(opts, r.need_by)))));
 
   // options table (the charts' table view)
-  sections.push(h("section", { className: "card" }, h("h2", {}, "Options"), h("p", { className: "sub" }, "Sorted by leveled total. A bid with a blocking issue cannot be recommended until it is cleared."),
-    h("div", { className: "scroll" }, h("table", {},
-      h("thead", {}, h("tr", {}, ["Bidder", "Paper", "Leveled", "Submittal", "Lead time", "P50 arrival", "P(late)", "Status"].map((x, i) => h("th", { className: i >= 1 && i <= 2 || i === 6 ? "num" : "" }, x)))),
-      h("tbody", {}, [...opts].sort((a, b) => (a.leveled_total ?? 1e15) - (b.leveled_total ?? 1e15)).map((o) => h("tr", {},
-        h("td", {}, h("b", {}, o.bidder)), h("td", { className: "num" }, money(o.paper_total)), h("td", { className: "num" }, money(o.leveled_total)),
-        h("td", {}, o.compliance_action ? chip(...STAMP[o.compliance_action]) : h("span", { className: "muted small" }, "not reviewed")),
-        h("td", { className: "small" }, (o.lead_time || {}).text || "n/a"), h("td", {}, fdate(o.arrival_p50)), h("td", { className: "num" }, pct(o.p_late)),
-        h("td", { className: "small" }, o.bidder === rec.choice ? chip("good", "Recommended") : o.blocking.length ? [chip("critical", "Blocked"), h("div", {}, o.blocking.join(" · "))] : (o.notes.length ? h("span", { className: "muted" }, o.notes.slice(0, 2).join(" · ")) : "")))))))));
+  sections.push(h("section", { className: "card" }, h("h2", {}, "Bid options"), h("p", { className: "sub" }, "Sorted by leveled total. Open an arrival date to see the forecast range."),
+    scrollRegion("Bid options table", h("table", { className: "option-table" },
+      h("thead", {}, h("tr", {}, ["Bidder", "Paper total", "Leveled total", "Submittal", "Quoted lead time", "P50 arrival", "Chance of delay", "Status"].map((x, i) => column(x, { className: [1, 2, 6].includes(i) ? "num" : "" })))),
+      h("tbody", {}, [...opts].sort(byTotal).map((o) => h("tr", {},
+        rowHeading(o.bidder), h("td", { className: "num" }, money(o.paper_total)), h("td", { className: "num" }, money(o.leveled_total)),
+        h("td", {}, o.compliance_action ? chip(...STAMP[o.compliance_action]) : h("span", { className: "muted small" }, "Not reviewed")),
+        h("td", { className: "small" }, h("div", { className: "cell" }, o.lead_time?.text || "—", cite(o.lead_time?.evidence))),
+        h("td", {}, o.arrival_p50 ? h("details", {}, h("summary", { className: "tnum" }, fdate(o.arrival_p50)),
+          h("div", { className: "small tnum" }, "P10 " + fdate(o.arrival_p10)), h("div", { className: "small tnum" }, "P90 " + fdate(o.arrival_p90))) : "—"),
+        h("td", { className: "num" }, pct(o.p_late)),
+        h("td", { className: "small" },
+          o.blocking.length ? [chip("critical", "Blocked"), o.blocking.map((message) => h("div", {}, message))]
+            : o.bidder === rec.choice ? (provisional ? chip("serious", "Provisional") : chip("good", "Recommended")) : null,
+          o.notes.length ? h("details", {}, h("summary", {}, "Bid notes"), o.notes.map((note) => h("div", { className: "muted" }, note))) : null))))))));
+
+  if (r.conflicts.length) sections.push(h("section", { id: "conflicts", className: "card" }, h("h2", {}, "Conflicts between documents"),
+    h("ul", { className: "conflicts" }, r.conflicts.map((c) => h("li", {}, c)))));
 
   // leveling matrix
-  const bids = [...r.leveling.bids].sort((a, b) => (a.leveled_total ?? 1e15) - (b.leveled_total ?? 1e15));
+  const bids = [...r.leveling.bids].sort(byTotal);
   const covCell = (b, sc) => {
     const c = b.coverage.find((x) => x.scope_id === sc.scope_id), plug = b.plugs.find((p) => p.scope_id === sc.scope_id);
-    if (!c) return h("td", {}, "");
-    const [lvl, label] = COVER[c.status];
-    const kids = [c.status === "INCLUDED" ? h("span", {}, c.price ? money(c.price) : h("span", { className: "muted" }, c.note && c.note.startsWith("covered") ? "in base price" : "included")) : chip(lvl, label)];
-    if (plug) kids.push(h("span", { className: "small", title: plug.basis }, plug.amount != null ? "plug " + money(plug.amount) : "estimator needed"));
-    if (c.evidence) kids.push(cite(c.evidence));
+    const kids = [c?.status === "INCLUDED" ? h("span", {}, c.price != null ? money(c.price) : h("span", { className: "muted" },
+      c.note?.startsWith("covered") ? "In base price" : "Included")) : c ? chip(...COVER[c.status]) : "—"];
+    if (plug) kids.push(h("details", { className: "small" }, h("summary", {}, plug.amount != null ? "Plug " + money(plug.amount) : "Estimator needed"), plug.basis));
+    if (c?.evidence) kids.push(cite(c.evidence));
     return h("td", {}, h("div", { className: "cell" }, kids));
   };
-  sections.push(h("section", { className: "card" }, h("h2", {}, "Leveling sheet"), h("p", { className: "sub" }, "Every cell links to the words in the bid it came from. Plugs are the median of the other bidders' quoted prices for that item; hover a plug for its basis."),
-    h("div", { className: "scroll" }, h("table", {},
-      h("thead", {}, h("tr", {}, h("th", {}, "Scope item"), bids.map((b) => h("th", {}, b.bidder)))),
-      h("tbody", {}, r.leveling.scope.map((sc) => h("tr", {}, h("td", {}, h("b", {}, sc.scope_id + " "), sc.name), bids.map((b) => covCell(b, sc)))),
-        h("tr", { className: "total" }, h("td", {}, "Stated total"), bids.map((b) => h("td", {}, h("div", { className: "cell" }, money(b.base_total), b.base_evidence ? cite(b.base_evidence) : null, b.arithmetic_flag ? h("span", { className: "small", title: b.arithmetic_flag }, chip("warning", "Math error")) : null)))),
-        h("tr", {}, h("td", {}, "Plugs added"), bids.map((b) => h("td", { className: "tnum" }, money(b.plugs.reduce((s, p) => s + (p.amount || 0), 0))))),
-        h("tr", { className: "total" }, h("td", {}, "Leveled total"), bids.map((b) => h("td", { className: "tnum" }, money(b.leveled_total)))),
-        h("tr", {}, h("td", {}, "Lead time"), bids.map((b) => h("td", { className: "small" }, b.lead_time ? [b.lead_time.text, " ", b.lead_time.evidence ? cite(b.lead_time.evidence) : null] : "n/a"))),
-        h("tr", {}, h("td", {}, "Commercial risks"), bids.map((b) => h("td", { className: "small" }, b.risk_flags.length ? b.risk_flags.map((f) => h("div", {}, "• " + f)) : h("span", { className: "muted" }, "none")))))))));
+  sections.push(h("section", { id: "leveling", className: "card" }, h("div", { className: "row" }, h("h2", {}, "Leveling sheet"), h("span", { className: "spacer" }),
+    exportName ? h("a", { href: `/api/export/${encodeURIComponent(exportName)}.xlsx`, download: "" }, "Download workbook (.xlsx)") : null),
+    h("p", { className: "sub" }, "Page buttons open source quotes. Expand a plug to see the basis for its estimate."),
+    scrollRegion("Leveling sheet table", h("table", { className: "matrix" },
+      h("thead", {}, h("tr", {}, column("Scope item"), bids.map((b) => column(b.bidder)))),
+      h("tbody", {}, r.leveling.scope.map((sc) => h("tr", {}, rowHeading(h("div", { className: "cell" }, sc.scope_id + " " + sc.name, cite(sc.evidence, "RFQ p." + sc.evidence?.page))), bids.map((b) => covCell(b, sc)))),
+        h("tr", { className: "total" }, rowHeading("Stated total"), bids.map((b) => h("td", {}, h("div", { className: "cell" }, money(b.base_total), cite(b.base_evidence),
+          b.arithmetic_flag ? h("details", { className: "small" }, h("summary", {}, "Arithmetic issue"), b.arithmetic_flag) : null)))),
+        h("tr", {}, rowHeading("Known plugs added"), bids.map((b) => h("td", { className: "tnum" }, money(b.plugs.reduce((sum, plug) => sum + (plug.amount ?? 0), 0)),
+          b.plugs.some((plug) => plug.amount == null) ? h("div", { className: "small muted" }, "Gaps remain") : null))),
+        h("tr", { className: "total" }, rowHeading("Leveled total"), bids.map((b) => h("td", { className: "tnum" }, money(b.leveled_total)))),
+        h("tr", {}, rowHeading("Lead time"), bids.map((b) => h("td", { className: "small" }, b.lead_time ? h("div", { className: "cell" }, b.lead_time.text, cite(b.lead_time.evidence)) : "—"))),
+        h("tr", {}, rowHeading("Commercial risks"), bids.map((b) => h("td", { className: "small" }, b.risk_flags.length ? b.risk_flags.map((f) => h("div", {}, f)) : h("span", { className: "muted" }, "None flagged")))))))));
 
   // submittal review
-  for (const [who, rep] of Object.entries(r.compliance)) {
+  for (const [index, [who, rep]] of Object.entries(r.compliance).entries()) {
     const problems = rep.findings.filter((f) => f.verdict !== "COMPLIES");
     const n = (v) => rep.findings.filter((f) => f.verdict === v).length;
-    const tbody = h("tbody", {});
-    const none = () => [h("tr", {}, h("td", { colspan: 6, className: "muted" }, `No problems: all ${rep.findings.length} requirements checked comply.`))];
-    const fill = (all) => tbody.replaceChildren(...((all || problems.length) ? (all ? rep.findings : problems).map((f) => h("tr", {},
-      h("td", { className: "small" }, f.requirement.clause, f.requirement.critical ? h("div", { className: "muted" }, "critical") : null),
-      h("td", {}, h("div", {}, f.requirement.text), cite(f.requirement.evidence, "spec p." + f.requirement.evidence.page)),
-      h("td", {}, f.submittal_value ? h("div", {}, f.submittal_value) : null, f.submittal_evidence ? cite(f.submittal_evidence, "submittal p." + f.submittal_evidence.page) : h("span", { className: "muted small" }, "not in submittal")),
-      h("td", {}, chip(...VERDICT[f.verdict])), h("td", { className: "small muted" }, METHOD[f.method] || f.method),
-      h("td", { className: "num" }, pct(f.confidence), f.handoff.needs_human ? h("div", {}, chip("serious", "person")) : null))) : none()));
+    const articleId = index ? `submittal-${index + 1}` : "submittals";
+    const tbody = h("tbody", { id: `${articleId}-findings` });
+    const fill = (all) => {
+      const findings = all ? rep.findings : problems;
+      const rows = findings.map((f) => h("tr", {},
+        rowHeading(f.requirement.clause, f.requirement.critical ? h("div", { className: "small muted" }, "Critical") : null),
+        h("td", {}, h("div", { className: "cell" }, f.requirement.text, cite(f.requirement.evidence, "Spec p." + f.requirement.evidence?.page))),
+        h("td", {}, h("div", { className: "cell" }, f.submittal_value || "—", cite(f.submittal_evidence, "Submittal p." + f.submittal_evidence?.page))),
+        h("td", {}, chip(...VERDICT[f.verdict]), h("details", { className: "small" }, h("summary", {}, "Finding details"),
+          h("div", {}, f.rationale), f.reviewer_comment ? h("div", {}, f.reviewer_comment) : null,
+          f.handoff.needs_human ? h("div", { className: "handoff" }, f.handoff.question || f.handoff.reason || "Reviewer input required.") : null)),
+        h("td", { className: "small muted" }, METHOD[f.method] || f.method),
+        h("td", { className: "num" }, pct(f.confidence), f.handoff.needs_human ? h("div", {}, chip("serious", "Human review")) : null)));
+      if (!rows.length) rows.push(h("tr", {}, h("td", { colspan: 6, className: "muted" },
+        rep.findings.length ? `All ${rep.findings.length} checked requirements comply.` : "No requirements were available to check.")));
+      tbody.replaceChildren(...rows);
+    };
+    const canToggle = problems.length < rep.findings.length;
     fill(false);
-    const toggle = h("button", { onclick: () => { const all = toggle.dataset.all !== "1"; toggle.dataset.all = all ? "1" : "0"; toggle.textContent = all ? "Show problems only" : `Show all ${rep.findings.length} requirements`; fill(all); } }, `Show all ${rep.findings.length} requirements`);
-    sections.push(h("section", { className: "card" },
-      h("div", { className: "row" }, h("h2", {}, `Submittal review: ${who}`), chip(...STAMP[rep.action_code]), h("span", { className: "spacer" }), toggle),
-      h("p", { className: "sub" }, rep.action_rationale + `  ${n("COMPLIES")} comply · ${n("DEVIATES")} deviate · ${n("MISSING")} not shown · ${n("NEEDS_REVIEW")} need review.`),
-      h("div", { className: "scroll" }, h("table", {}, h("thead", {}, h("tr", {}, ["Clause", "Specification requires", "Submittal shows", "Verdict", "Decided by", "Confidence"].map((x, i) => h("th", { className: i === 5 ? "num" : "" }, x)))), tbody))));
+    const toggle = h("button", { "aria-controls": tbody.id, onclick: () => {
+      const all = toggle.dataset.all !== "1";
+      toggle.dataset.all = all ? "1" : "0";
+      toggle.textContent = all ? "Show problems only" : `Show all ${rep.findings.length} requirements`;
+      fill(all);
+    } }, `Show all ${rep.findings.length} requirements`);
+    sections.push(h("section", { id: articleId, className: "card" },
+      h("div", { className: "row" }, h("h2", {}, `Submittal review: ${who}`), chip(...STAMP[rep.action_code]), h("span", { className: "spacer" }), canToggle ? toggle : null),
+      h("p", { className: "sub" }, rep.action_rationale),
+      h("p", { className: "sub" }, `${n("COMPLIES")} comply · ${n("DEVIATES")} deviate · ${n("MISSING")} missing · ${n("NEEDS_REVIEW")} need review`),
+      rep.handoff?.needs_human ? h("p", { className: "handoff" }, rep.handoff.question || rep.handoff.reason || "A reviewer should confirm the submittal findings.") : null,
+      scrollRegion(`Submittal findings table for ${who}`, h("table", { className: "submittal-table" },
+        h("thead", {}, h("tr", {}, ["Clause", "Specification requires", "Submittal shows", "Verdict", "Method", "Confidence"].map((x, i) => column(x, { className: i === 5 ? "num" : "" })))), tbody))));
   }
 
   // outbox
-  if (r.outbox.length) sections.push(h("section", { className: "card" }, h("h2", {}, "Drafted messages"), h("p", { className: "sub" }, "Nothing is sent without a person's approval. Approving saves an .eml file for your mail client."),
+  if (r.outbox.length) sections.push(h("section", { id: "drafts", className: "card" }, h("h2", {}, "Drafted messages"), h("p", { className: "sub" }, "Approval saves a local .eml file to open and send in your mail client."),
     h("div", { className: "drafts" }, r.outbox.map(draftCard))));
 
-  sections.push(h("section", { className: "card" }, h("details", {}, h("summary", {}, "Audit trail: every specialist call, in order"), h("ol", {}, r.trail.map((x) => h("li", {}, x))))));
-  $("#main").replaceChildren(...sections);
+  sections.push(h("section", { id: "audit", className: "card" }, h("h2", {}, "Audit trail"),
+    h("details", {}, h("summary", {}, "Show specialist calls"), h("ol", {}, r.trail.map((x) => h("li", {}, x))))));
+  const nav = h("nav", { className: "review-nav", "aria-label": "Review sections" }, sectionsNav
+    .filter(([id]) => sections.some((section) => section.id === id))
+    .map(([id, label]) => h("a", { href: `#${id}` }, label)));
+  $("#main").replaceChildren(nav, ...sections);
 
   const m = r.meta;
-  $("#foot").replaceChildren(`${m.provider} · ${m.model} · ${m.llm_calls} model calls (${m.cache_hits} from cache) · ${m.input_tokens.toLocaleString()} input / ${m.output_tokens.toLocaleString()} output tokens · $${m.cost_usd.toFixed(4)} · ${m.seconds.toFixed(1)} s  ·  `,
-    h("a", { href: `/api/export/${(r.package_path || "").split("/").pop()}.xlsx` }, "Download leveling workbook (.xlsx)"));
+  $("#foot").textContent = `${m.provider} · ${m.model} · ${m.llm_calls} model calls · ${m.cache_hits} cache hits · ${m.input_tokens.toLocaleString()} input / ${m.output_tokens.toLocaleString()} output tokens · $${m.cost_usd.toFixed(4)} at list price · ${m.seconds.toFixed(1)} s`;
+}
+
+function draftCount(review) {
+  const waiting = review.outbox.filter((d) => d.status === "awaiting_approval").length;
+  return waiting ? `${waiting} ${waiting === 1 ? "draft awaits" : "drafts await"} approval` : "View drafted messages";
 }
 
 function draftCard(d) {
-  const label = d.status === "sent" ? "Approved · saved as .eml" : human(d.status);
-  const status = h("span", {}, chip(d.status === "awaiting_approval" ? "warning" : d.status === "sent" ? "good" : "neutral", label));
+  const waiting = d.status === "awaiting_approval";
+  const label = d.status === "sent" ? "Saved locally as .eml" : human(d.status);
+  const status = h("span", { tabindex: -1 }, chip(waiting ? "warning" : d.status === "sent" ? "good" : "neutral", label));
+  const error = h("p", { className: "notice error", role: "alert" });
   const act = (decision) => async () => {
-    const res = await fetch(`/api/outbox/${d.draft_id}/${decision}`, { method: "POST" });
-    if (res.ok) { Object.assign(d, await res.json()); card.replaceWith(draftCard(d)); }
-    else status.replaceChildren(chip("critical", `Not saved (error ${res.status})`));
+    const buttons = [...card.querySelectorAll("button")];
+    buttons.forEach((button) => { button.disabled = true; });
+    error.textContent = "";
+    try {
+      Object.assign(d, await json(`/api/outbox/${encodeURIComponent(d.draft_id)}/${decision}`, { method: "POST" }));
+      if (!card.isConnected) return;
+      const next = draftCard(d);
+      card.replaceWith(next);
+      next.querySelector("[tabindex]").focus();
+      $("#draft-count").textContent = draftCount(S.review);
+    } catch (err) {
+      error.textContent = `Could not update this draft. ${err.message}`;
+      buttons.forEach((button) => { button.disabled = false; });
+    }
   };
-  const card = h("div", { className: "draft" },
-    h("div", { className: "row" }, h("b", {}, d.subject), h("span", { className: "spacer" }), status),
-    h("div", { className: "small muted" }, "To: " + d.to + " · " + d.reason),
+  const card = h("article", { className: "draft" },
+    h("div", {}, h("b", {}, d.subject)), h("div", {}, status),
+    h("div", { className: "small muted" }, "To " + d.to, h("div", {}, d.reason)),
     h("pre", {}, d.body),
-    d.status === "awaiting_approval" ? h("div", { className: "row" }, h("button", { className: "primary", onclick: act("approve") }, "Approve"), h("button", { onclick: act("discard") }, "Discard"),
-      h("span", { className: "small muted" }, "id " + d.draft_id)) : h("div", { className: "small muted" }, "id " + d.draft_id));
+    d.status === "sent" ? h("code", { className: "small muted" }, `out/sent/${d.draft_id}.eml`) : null,
+    waiting ? h("div", { className: "row" }, h("button", { className: "primary", onclick: act("approve") }, "Approve and save"), h("button", { onclick: act("discard") }, "Discard")) : null,
+    error);
   return card;
 }
 
-// ------------------------------------------------------------------ boot
-async function boot() {
-  const st = await fetch("/api/settings").then((r) => r.json());
-  $("#model").textContent = `${st.provider} · ${st.model}` + (st.offline ? " · replaying the recorded run" : st.key_found ? " · live" : " · no key: replaying the recorded run");
-  $("#model").title = st.key_found && !st.offline ? "Runs call the model; repeated inputs come from the local cache." :
-    "Sample packages replay recorded model responses. Add GEMINI_API_KEY to .env to review your own documents.";
-  S.packages = await fetch("/api/packages").then((r) => r.json());
-  const saved = await fetch("/api/reviews").then((r) => r.json());
-  $("#pkg").replaceChildren(...S.packages.map((p) => h("option", { value: p.path }, p.id + (saved.includes(p.path.split("/").pop()) ? " (saved review)" : ""))));
-  const first = S.packages.find((p) => saved.includes(p.path.split("/").pop()));
-  if (first) { $("#pkg").value = first.path; await loadSaved(); }
-  $("#pkg").onchange = loadSaved;
+// ------------------------------------------------------------------ package controls
+const reviewName = (pkg) => pkg.review_id || pkg.path.split("/").pop();
+const currentPackage = () => S.packages.find((pkg) => pkg.path === $("#pkg").value);
+const activeJob = () => S.job?.package === $("#pkg").value ? S.job : null;
+const dateFields = { award_date: "#award-date", need_by: "#need-by", as_of: "#as-of" };
+const fileRoles = { rfq: "RFQ", bids: "Bids", spec: "Specification", submittals: "Submittals", schedule: "Schedule" };
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+function setNotice(progress = "", error = "") {
+  $("#progress").textContent = progress;
+  $("#error").textContent = error;
 }
+
+function controlState() {
+  const pkg = currentPackage(), job = activeJob();
+  $("#pkg").disabled = !S.packages.length || S.busy;
+  $("#upload").disabled = !S.initialized || S.busy;
+  $("#run").disabled = !pkg || S.busy || (!S.settings?.review_available && !job);
+  $("#run").textContent = job && !S.busy ? "Check review status" : "Run review";
+  $("#review-dates").hidden = !pkg;
+  Object.values(dateFields).forEach((id) => { $(id).disabled = S.busy; });
+}
+
+function fillPackages(path) {
+  const select = $("#pkg");
+  const previous = path || select.value;
+  const options = S.packages.map((p) => h("option", { value: p.path },
+    p.id + (S.saved.has(reviewName(p)) ? " (saved review)" : "")));
+  select.replaceChildren(...(options.length ? options : [h("option", {}, "No packages")]));
+  if (S.packages.some((p) => p.path === previous)) select.value = previous;
+  controlState();
+}
+
+function showPackageFiles(pkg) {
+  const roles = Object.entries(pkg?.files || {}).filter(([, names]) => names.length);
+  $("#package-files").hidden = !roles.length;
+  const count = roles.reduce((sum, [, names]) => sum + names.length, 0);
+  $("#file-summary").textContent = `${count} package ${count === 1 ? "document" : "documents"}`;
+  $("#file-list").replaceChildren(...roles.map(([role, names]) => h("li", {}, h("b", {}, fileRoles[role] || human(role)), " · " + names.join(", "))));
+}
+
+function empty(title, description) {
+  S.review = null; S.sources = {};
+  hideTip();
+  $("#main").replaceChildren(h("section", { className: "card empty" }, h("h2", {}, title), description ? h("p", {}, description) : null));
+  $("#foot").replaceChildren();
+}
+
+function showSettings(st) {
+  if (!st) {
+    $("#model").textContent = "Model settings unavailable";
+    $("#setup").textContent = "Reload to check the review configuration.";
+    return;
+  }
+  const live = st.live_available ?? (st.key_found && !st.offline);
+  const replay = st.replay_available || st.cache_available;
+  S.settings = { ...st, review_available: st.review_available ?? Boolean(live || replay) };
+  const mode = live ? "Live" : replay ? "Replay" : "Setup required";
+  $("#model").textContent = `${({ openai: "OpenAI", gemini: "Gemini", anthropic: "Anthropic" })[st.provider] || human(st.provider)} · ${mode}`;
+  $("#model").title = `${st.provider} · ${st.model}`;
+  $("#setup").textContent = live ? "" : replay ? "Replay can run inputs with recorded model responses. A live model is needed for new documents."
+    : st.offline ? "No recorded responses are available. Disable PLUMB_OFFLINE to use a configured model."
+      : "Configure a model in .env to run a review. Saved reviews are still available.";
+}
+
 async function loadSaved() {
-  const name = $("#pkg").value.split("/").pop();
-  const res = await fetch(`/api/reviews/${name}`);
-  if (res.ok) render(await res.json());
-  else { $("#main").replaceChildren(h("div", { className: "card empty" }, "No saved review for this package yet. Press Run review.")); $("#foot").replaceChildren(); }
+  const pkg = currentPackage();
+  const selection = ++S.selection;
+  Object.values(dateFields).forEach((id) => { $(id).value = ""; });
+  showPackageFiles(pkg);
+  controlState();
+  if (!pkg) {
+    empty("No packages available", "Upload a package with at least one bid to start a review.");
+    return;
+  }
+  empty("Loading saved review");
+  try {
+    const review = await json(`/api/reviews/${encodeURIComponent(reviewName(pkg))}`);
+    if (selection !== S.selection) return;
+    render(review);
+  } catch (err) {
+    if (selection !== S.selection) return;
+    if (err.status === 404) {
+      empty("No saved review", S.settings?.review_available ? "Run a review to compare scope, compliance and delivery risk."
+        : "Configure a live model or provide recorded responses to run a review.");
+    } else {
+      empty("Saved review unavailable", err.message);
+    }
+  }
 }
+
+async function boot() {
+  const [settingsResult, packagesResult, reviewsResult] = await Promise.allSettled([
+    json("/api/settings"), json("/api/packages"), json("/api/reviews"),
+  ]);
+  S.initialized = true;
+  showSettings(settingsResult.value);
+  S.packages = packagesResult.value || [];
+  S.saved = new Set(reviewsResult.value || []);
+  fillPackages(S.packages.find((pkg) => S.saved.has(reviewName(pkg)))?.path);
+  if (packagesResult.status === "rejected") {
+    empty("Could not load packages", packagesResult.reason.message);
+    return;
+  }
+  await loadSaved();
+}
+
+$("#pkg").onchange = () => { setNotice(); loadSaved(); };
 $("#run").onclick = async () => {
-  $("#run").disabled = true;
-  const { job } = await fetch("/api/review", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ package: $("#pkg").value }) }).then((r) => r.json());
-  const poll = async () => {
-    const j = await fetch(`/api/jobs/${job}`).then((r) => r.json());
-    if (j.status === "running") { $("#progress").textContent = `Reading documents… ${j.model_calls} model calls, ${j.cache_hits} cached, ${j.seconds}s`; setTimeout(poll, 1200); return; }
-    $("#run").disabled = false;
-    if (j.status === "error") { $("#progress").textContent = ""; $("#main").replaceChildren(h("div", { className: "card" }, chip("critical", "Review failed"), h("p", {}, j.error))); return; }
-    $("#progress").textContent = `Done in ${j.seconds}s`;
-    render(j.result);
-  };
-  poll();
+  const pkg = currentPackage();
+  if (!pkg || S.busy) return;
+  const dates = Object.entries(dateFields).filter(([, id]) => $(id).value);
+  const invalid = dates.find(([, id]) => !$(id).checkValidity());
+  if (invalid) {
+    $(invalid[1]).reportValidity();
+    return;
+  }
+  S.busy = true;
+  S.selection++;
+  const jobInProgress = activeJob();
+  controlState();
+  setNotice(jobInProgress ? "Checking review status…" : "Starting review…");
+  if (!S.review) empty("Review in progress", "The tool is reading the package documents.");
+  try {
+    if (!jobInProgress) {
+      const body = { package: pkg.path, ...Object.fromEntries(dates.map(([key, id]) => [key, $(id).value])) };
+      const { job } = await json("/api/review", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      if (!job) throw new Error("The server did not return a review ID.");
+      S.job = { id: job, package: pkg.path };
+    }
+    let failures = 0;
+    for (;;) {
+      let state;
+      try {
+        state = await json(`/api/jobs/${encodeURIComponent(S.job.id)}`);
+      } catch (err) {
+        if (err.status === 404) {
+          S.job = null;
+          throw err;
+        }
+        if (++failures >= 3) throw err;
+        setNotice("Reconnecting to the review…");
+        await wait(1200);
+        continue;
+      }
+      failures = 0;
+      if (state.status === "running") {
+        setNotice(`Review running · ${state.model_calls} model calls · ${state.cache_hits} cache hits · ${state.seconds}s`);
+        await wait(1200);
+        continue;
+      }
+      S.job = null;
+      if (state.status !== "done" || !state.result) throw new Error(state.error || "The server returned no review result.");
+      render(state.result);
+      if (!dialog.open && document.activeElement === document.body) $("#main").focus({ preventScroll: true });
+      S.saved.add(state.result.review_id || reviewName(pkg));
+      fillPackages(pkg.path);
+      setNotice(`Review complete in ${state.seconds}s.`);
+      break;
+    }
+  } catch (err) {
+    const pending = activeJob();
+    setNotice("", pending ? `Could not check progress. ${err.message} Use Check review status to reconnect.` : `Review failed. ${err.message}`);
+    if (!S.review) empty(pending ? "Review status unavailable" : "No review result", pending ? "The review may still be running." : "Check the package or model settings and try again.");
+  } finally {
+    S.busy = false;
+    controlState();
+  }
 };
-$("#files").onchange = async (e) => {
-  const fd = new FormData();
-  for (const f of e.target.files) fd.append("files", f);
-  const { package: path } = await fetch("/api/upload", { method: "POST", body: fd }).then((r) => r.json());
-  S.packages = await fetch("/api/packages").then((r) => r.json());
-  $("#pkg").replaceChildren(...S.packages.map((p) => h("option", { value: p.path }, p.id)));
-  $("#pkg").value = path;
-  $("#main").replaceChildren(h("div", { className: "card empty" }, `${e.target.files.length} files uploaded. Press Run review.`));
+
+$("#files").accept = ".pdf,.xlsx,.xlsm,.eml,.docx,.txt,.md,.csv,.png,.jpg,.jpeg,.webp,.tif,.tiff";
+$("#upload").onclick = () => $("#files").click();
+$("#files").onchange = async (event) => {
+  const files = [...event.currentTarget.files];
+  event.currentTarget.value = "";
+  if (!files.length || S.busy) return;
+  const body = new FormData();
+  for (const file of files) body.append("files", file);
+  S.busy = true;
+  controlState();
+  setNotice(`Uploading ${files.length} ${files.length === 1 ? "document" : "documents"}…`);
+  let uploaded = false;
+  try {
+    const { package: path } = await json("/api/upload", { method: "POST", body });
+    uploaded = true;
+    S.packages = await json("/api/packages");
+    fillPackages(path);
+    await loadSaved();
+    setNotice(S.settings?.review_available ? "Package uploaded. Run review when ready." : "Package uploaded. Set up a model to review it.");
+  } catch (err) {
+    setNotice("", uploaded ? `Package uploaded. Reload to refresh the package list. ${err.message}` : `Upload failed. ${err.message}`);
+  } finally {
+    S.busy = false;
+    controlState();
+  }
 };
-document.addEventListener("keydown", (e) => { if (e.key === "Escape") $("#ev").classList.remove("open"); });
+
 boot();
 </script>
 </body>

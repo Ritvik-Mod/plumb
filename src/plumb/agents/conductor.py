@@ -31,7 +31,7 @@ from ..schemas import (
     PackageReview,
     Recommendation,
 )
-from .bids import level_bids
+from .bids import level_bids, price_blockers
 from .common import SUPPORTED, as_paths, money, parse_date
 from .compliance import check_submittal, extract_requirements, spec_conflicts
 from .leadtime import forecast_lead_time, resolve_category
@@ -54,11 +54,11 @@ def discover(package_dir) -> dict[str, list[Path]]:
             found[key] = as_paths(sub)
     if not any(found.values()):
         for f in sorted(p for p in root.iterdir() if p.is_file() and p.suffix.lower() in SUPPORTED):
-            n = f.name.lower()
+            n = re.sub(r"[_-]+|(?<=[a-z])(?=[A-Z])", " ", f.stem).lower()
             key = ("rfq" if "rfq" in n or "request for" in n else
                    "submittals" if "submittal" in n else
-                   "spec" if "spec" in n or re.match(r"(section_)?\d{2}[ _]?\d{2}[ _]?\d{2}", n) else
-                   "schedule" if f.suffix.lower() in (".csv", ".xlsx") and ("schedule" in n or "equipment" in n or "log" in n) else
+                   "spec" if re.search(r"\bspec(?:s|ification[s]?)?\b", n) or re.match(r"(section )?\d{2} ?\d{2} ?\d{2}", n) else
+                   "schedule" if f.suffix.lower() in (".csv", ".xlsx", ".xlsm") and re.search(r"\b(schedule|equipment|log)\b", n) else
                    "bids")
             found[key].append(f)
     found["spec"] = [p for p in found["spec"] if p.suffix.lower() in (".pdf", ".docx", ".txt")]
@@ -69,19 +69,27 @@ def discover(package_dir) -> dict[str, list[Path]]:
 def _clean(name: str | None) -> str:
     s = re.sub(r"\(.*?\)", " ", (name or "").lower())
     s = re.sub(r"\b(inc|llc|ltd|co|corp|company|pvt|the)\b\.?", " ", s)
-    return re.sub(r"[^a-z0-9 ]+", " ", s).strip()
+    return " ".join(re.sub(r"[^a-z0-9 ]+", " ", s).split())
 
 
 def _match_bidder(vendor: str | None, filename: str, bids: list[LeveledBid]) -> LeveledBid | None:
-    best, best_score = None, 0
-    fname = _clean(Path(filename).stem.replace("_", " "))
-    for b in bids:
-        first = _clean(b.bidder).split(" ")[0] if _clean(b.bidder) else ""
-        score = max(fuzz.token_set_ratio(_clean(vendor), _clean(b.bidder)) if vendor else 0,
-                    100 if first and re.search(rf"\b{re.escape(first)}\b", fname) else 0)
-        if score > best_score:
-            best, best_score = b, score
-    return best if best_score >= 80 else None
+    named = [(b, _clean(b.bidder)) for b in bids]
+    vendor_name = _clean(vendor)
+    filename_words = _clean(Path(filename).stem)
+    if vendor_name:
+        exact = [bid for bid, name in named if name == vendor_name]
+        if len(exact) == 1:
+            return exact[0]
+    full = [bid for bid, name in named if name and re.search(rf"\b{re.escape(name)}\b", filename_words)]
+    if len(full) == 1:
+        return full[0]
+    if vendor_name:
+        scores = sorted(((fuzz.token_sort_ratio(vendor_name, name), bid) for bid, name in named),
+                        key=lambda scored: scored[0], reverse=True)
+        if scores and scores[0][0] >= 80 and (len(scores) == 1 or scores[0][0] - scores[1][0] >= 8):
+            return scores[0][1]
+    prefixes = [bid for bid, name in named if name and name.split()[0] in filename_words.split()]
+    return prefixes[0] if len(prefixes) == 1 else None
 
 
 # ----------------------------------------------------------------------------- review
@@ -97,7 +105,7 @@ def _stamp_state(report: ComplianceReport | None) -> str:
 
 def _package_items(items: list[EquipmentItem], leveling: BidLevelingReport, docs_text: str) -> list[EquipmentItem]:
     """Which rows of the equipment list this package supplies: tags named in the RFQ/bids, else the same category."""
-    named = [i for i in items if i.tag and re.search(rf"\b{re.escape(i.tag)}\b", docs_text)]
+    named = [i for i in items if i.tag and re.search(rf"(?<![\w-]){re.escape(i.tag)}(?![\w-])", docs_text, re.I)]
     if named:
         return named
     cat = resolve_category(leveling.package or "")
@@ -109,7 +117,14 @@ def package_settings(package_dir) -> dict:
     p = Path(package_dir).expanduser() / "package.yaml" if package_dir else None
     if not p or not p.is_file():
         return {}
-    data = yaml.safe_load(p.read_text()) or {}
+    try:
+        data = yaml.safe_load(p.read_text(encoding="utf-8"))
+    except yaml.YAMLError as exc:
+        raise ValueError(f"{p.name}: invalid YAML.") from exc
+    if data is None:
+        return {}
+    if not isinstance(data, dict):
+        raise ValueError(f"{p.name}: expected a mapping of date settings.")
     return {k: data[k] for k in ("as_of", "need_by", "award_date") if data.get(k)}
 
 
@@ -187,24 +202,27 @@ def review_package(package_dir=None, *, rfq=None, bids=None, spec=None, submitta
                 if rep.action_code in ("REVISE_AND_RESUBMIT", "REJECTED"):
                     opt.blocking.append(f"Submittal {rep.action_code.replace('_', ' ').lower()}: {rep.action_rationale}")
                     conflicts.append(f"{b.bidder}'s price is for equipment its own submittal shows does not meet the specification ({'; '.join(opt.compliance_issues[:3]) or rep.action_rationale}).")
+                elif rep.action_code == "NEEDS_REVIEW":
+                    opt.blocking.append(f"Submittal needs review. {rep.action_rationale}")
             elif spec:
                 opt.notes.append("No submittal from this bidder: technical compliance not checked.")
             for st in b.statements:
-                if st.kind != "qualification":
+                if st.kind != "qualification" or not st.evidence.verified:
                     continue
-                for r in spec_conflicts(f"{st.text} {st.evidence.quote}", reqs):
+                for r in spec_conflicts(st.evidence.quote, [r for r in reqs if r.evidence.verified]):
                     msg = f"{b.bidder}'s qualification \"{st.text}\" conflicts with spec {r.clause}: \"{r.text.strip()[:120]}\"."
                     opt.blocking.append(f"Qualification conflicts with spec {r.clause}.")
                     conflicts.append(msg)
             if any(f.startswith("Bid validity expired") for f in b.risk_flags):
                 opt.blocking.append("Bid validity has expired.")
+            opt.blocking.extend(price_blockers(b))
             # A price that lapses before the award cannot be accepted as it stands; the clarification asks for an extension.
             lapse = next((f for f in b.risk_flags if f.startswith("Bid validity ends") and "before the planned award" in f), None)
             if b.arithmetic_flag:
                 opt.notes.append(b.arithmetic_flag)
             opt.notes += [f for f in b.risk_flags if not f.startswith("Qualification") and f != lapse]
 
-            if roj and b.lead_time:
+            if roj and b.lead_time and b.lead_time.evidence and b.lead_time.evidence.verified:
                 fc = forecast_lead_time(f"{package} ({b.bidder})", category, b.lead_time)
                 item = EquipmentItem(tag=lead_item.tag if lead_item else package, description=package, category=category, vendor=b.bidder,
                                      planned_order_date=award or today, quoted_lead_time=b.lead_time.text, required_on_job=roj)
@@ -219,6 +237,8 @@ def review_package(package_dir=None, *, rfq=None, bids=None, spec=None, submitta
                     opt.notes.append(f"{sim.p_late:.0%} chance of arriving late.")
             elif roj is None:
                 opt.notes.append("No need date known, so delivery risk was not assessed.")
+            else:
+                opt.notes.append("No verified quoted lead time, so delivery risk was not assessed.")
             if lapse:  # listed last: unlike the issues above, a letter from the bidder clears it
                 opt.blocking.append(_s(lapse) + " The bidder must extend it first.")
             options.append(opt)
@@ -238,6 +258,10 @@ def _s(text: str) -> str:
 
 
 def _recommend(leveling, options, compliance, sims, roj, schedule_order_by, today) -> tuple[Recommendation, str | None]:
+    if not leveling.scope:
+        return Recommendation(choice=None, reasons=["No scope items were identified for comparison."], confidence=0.0,
+                              handoff=decide_handoff(0.0, verdict="NEEDS_REVIEW", reason="The bid scope is unknown.",
+                                                     question="Which scope items should every bid cover?")), None
     by_name = {b.bidder: b for b in leveling.bids}
     ranked = sorted((o for o in options if o.leveled_total is not None), key=lambda o: o.leveled_total)
     choice = next((o for o in ranked if not o.blocking), None)
@@ -279,6 +303,9 @@ def _recommend(leveling, options, compliance, sims, roj, schedule_order_by, toda
     if not rep:
         reasons.append(f"No submittal from {choice.bidder} was reviewed: check technical compliance before award.")
         conf = min(conf, 0.6)
+    if choice.p_late is None:
+        reasons.append("Confirm the need date and quoted lead time to assess delivery before award.")
+        conf = min(conf, 0.6)
     unsettled = _ranking_questions(choice, ranked, by_name)
     reasons += unsettled
 
@@ -296,6 +323,11 @@ def _recommend(leveling, options, compliance, sims, roj, schedule_order_by, toda
     if unsettled:
         handoff = decide_handoff(conf, verdict="NEEDS_REVIEW", reason="The ranking depends on an arithmetic error a bidder has to settle.",
                                  question=unsettled[0])
+    elif rep and rep.handoff.needs_human:
+        handoff = rep.handoff
+    elif choice.p_late is None:
+        handoff = decide_handoff(conf, verdict="NEEDS_REVIEW", reason="Delivery risk has not been assessed for the apparent low bidder.",
+                                 question=f"What are the confirmed need date and quoted lead time for {choice.bidder}?")
     else:
         handoff = decide_handoff(conf, reason="The comparison is close or rests on weak evidence.",
                                  question=f"Confirm {choice.bidder} as the recommended award.")

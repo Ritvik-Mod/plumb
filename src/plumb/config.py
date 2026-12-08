@@ -35,15 +35,18 @@ PROVIDER_KEYS = {
     "anthropic": ("ANTHROPIC_API_KEY",),
     "openai": ("OPENAI_API_KEY",),
 }
+OPENAI_COMPAT_PROVIDERS = frozenset({"openai", "openai-compatible", "ollama", "groq", "local"})
 
 
 def _detect_provider() -> str:
     explicit = os.getenv("PLUMB_PROVIDER")
     if explicit:
-        return explicit.lower()
+        return explicit.strip().lower()
     for name, keys in PROVIDER_KEYS.items():
-        if any(os.getenv(k) for k in keys):
+        if any(os.getenv(k, "").strip() for k in keys):
             return name
+    if os.getenv("PLUMB_OPENAI_BASE_URL"):
+        return "openai"
     return "gemini"
 
 
@@ -76,17 +79,30 @@ class Settings:
     temperature: float | None = field(default_factory=lambda: float(os.environ["PLUMB_TEMPERATURE"]) if os.getenv("PLUMB_TEMPERATURE") else None)
 
     def __post_init__(self) -> None:
+        provider = "openai" if self.provider in OPENAI_COMPAT_PROVIDERS else self.provider
+        if provider not in PROVIDER_KEYS:
+            raise ValueError(f"Unknown provider '{self.provider}'. Use gemini, anthropic or openai.")
         if not self.model:
-            self.model = os.getenv("PLUMB_MODEL") or DEFAULT_MODELS.get(self.provider, "")
+            self.model = os.getenv("PLUMB_MODEL") or DEFAULT_MODELS[provider]
+        if self.rpm < 0:
+            raise ValueError("PLUMB_RPM must be nonnegative. Use 0 for the provider default.")
         if not self.rpm:
             # Free Gemini Flash-Lite allows ~15 requests/minute; stay just under it.
             self.rpm = 14 if self.provider == "gemini" else 50
 
     def api_key(self) -> str | None:
-        for k in PROVIDER_KEYS.get(self.provider, ()):
-            if os.getenv(k):
-                return os.getenv(k)
+        provider = "openai" if self.provider in OPENAI_COMPAT_PROVIDERS else self.provider
+        for k in PROVIDER_KEYS[provider]:
+            value = os.getenv(k, "").strip()
+            if value:
+                return value
         return None
+
+    @property
+    def live_available(self) -> bool:
+        return not self.offline and bool(
+            self.api_key() or (self.provider in OPENAI_COMPAT_PROVIDERS and self.openai_base_url)
+        )
 
 
 _settings: Settings | None = None

@@ -39,13 +39,28 @@ def _score(quote_n: str, page_n: str) -> tuple[float, str]:
     """Alignment score (0-100) and the stretch of the page the quote lines up with."""
     if not quote_n or not page_n:
         return 0.0, ""
-    if quote_n in page_n:
-        return 100.0, quote_n
+    for match in re.finditer(re.escape(quote_n), page_n):
+        span = _numeric_span(page_n, *match.span())
+        if _numbers_match(quote_n, span):
+            return 100.0, span
     if len(quote_n) > len(page_n):
         return fuzz.ratio(quote_n, page_n), page_n
     al = fuzz.partial_ratio_alignment(quote_n, page_n)
-    pad = 24  # numbers at the edge of the aligned span still count
-    return al.score, page_n[max(0, al.dest_start - pad) : al.dest_end + pad]
+    return al.score, _numeric_span(page_n, al.dest_start, al.dest_end)
+
+
+def _numeric_span(text: str, start: int, end: int) -> str:
+    """Keep a number whole if quote alignment falls inside it."""
+    if (start and text[start - 1] in _NUMBER_CHARACTERS) or (end < len(text) and text[end] in _NUMBER_CHARACTERS):
+        for match in _NUM.finditer(text):
+            low, high = match.span()
+            if low < start < high:
+                start = low
+            if low < end < high:
+                end = high
+            if low >= end:
+                break
+    return text[start:end]
 
 
 def _numbers_match(quote_n: str, span: str) -> bool:
@@ -54,8 +69,12 @@ def _numbers_match(quote_n: str, span: str) -> bool:
     This catches the most damaging kind of fabrication, a real sentence with a changed
     value ("rated 65 kA" when the page says "rated 50 kA"), which fuzzy matching alone accepts.
     """
-    on_page = numbers_in(span)
-    return all(any(abs(n - m) < 1e-9 for m in on_page) for n in numbers_in(quote_n))
+    return numbers_in(quote_n) == numbers_in(span)
+
+
+def _quote_matches(quote: str, span: str, score: float, page_source: str) -> bool:
+    threshold = ACCEPT_OCR if page_source == "ocr" else ACCEPT_TEXT
+    return score >= threshold and _numbers_match(quote, span)
 
 
 def verify(ev: Evidence | None, docs: dict[str, Document]) -> Evidence | None:
@@ -63,9 +82,6 @@ def verify(ev: Evidence | None, docs: dict[str, Document]) -> Evidence | None:
     if ev is None:
         return None
     doc = docs.get(ev.doc_id)
-    if doc is None and len(docs) == 1:
-        doc = next(iter(docs.values()))
-        ev.doc_id = doc.doc_id
     if doc is None:
         ev.verified, ev.match_score, ev.note = False, 0.0, "unknown document"
         return ev
@@ -75,23 +91,25 @@ def verify(ev: Evidence | None, docs: dict[str, Document]) -> Evidence | None:
         return ev
     by_page = {p.number: p for p in doc.pages}
     cited = by_page.get(ev.page)
-    best_page, best, span = None, 0.0, ""
+    best_page, best, span, supported = None, 0.0, "", False
     if cited is not None:
         best_page = cited.number
         best, span = _score(q, normalize(cited.text))
-    if best < 100.0:
+        supported = _quote_matches(q, span, best, cited.source)
+    if not supported or best < 100.0:
         for p in doc.pages:
             if cited is not None and p.number == cited.number:
                 continue
             sc, sp = _score(q, normalize(p.text))
-            if sc > best + 2.0:  # prefer the cited page on ties
-                best_page, best, span = p.number, sc, sp
+            found = _quote_matches(q, sp, sc, p.source)
+            better_score = sc > best + 2.0 or (sc == 100.0 and best < 100.0)
+            if (found and not supported) or (found == supported and better_score):
+                best_page, best, span, supported = p.number, sc, sp, found
     page = by_page.get(best_page) if best_page else None
     threshold = ACCEPT_OCR if page is not None and page.source == "ocr" else ACCEPT_TEXT
     ev.match_score = round(best, 1)
-    ev.verified = best >= threshold
-    if ev.verified and best < 100.0 and not _numbers_match(q, span):
-        ev.verified = False
+    ev.verified = supported
+    if not supported and best >= threshold and not _numbers_match(q, span):
         ev.note = "quote's wording is on the page but a number in it is not"
         return ev
     if ev.verified and best_page != ev.page:
@@ -111,19 +129,20 @@ def is_ocr(ev: Evidence | None, docs: dict[str, Document]) -> bool:
     return False
 
 
-_NUM = re.compile(r"(?<![\w.])\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?")
+_NUMBER_CHARACTERS = "0123456789.,-−"
+_NUM = re.compile(r"(?<![\d.,])[-−]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?(?!\d|[.,]\d)")
 
 
 def numbers_in(text: str | None) -> list[float]:
     if not text:
         return []
-    return [float(m.group().replace(",", "")) for m in _NUM.finditer(text)]
+    return [float(m.group().replace(",", "").replace("−", "-")) for m in _NUM.finditer(text)]
 
 
-def number_supported(value: float, quote: str, tolerance: float = 0.005) -> bool:
+def number_supported(value: float, quote: str, tolerance: float = 0.005, *, allow_scaled: bool = True) -> bool:
     """True when `value` (or the same value in thousands, e.g. 65 vs 65,000) appears in the quote."""
     for n in numbers_in(quote):
-        for cand in (n, n * 1000, n / 1000):
+        for cand in (n, n * 1000, n / 1000) if allow_scaled else (n,):
             if abs(cand - value) <= max(abs(value) * tolerance, 1e-9):
                 return True
     return False

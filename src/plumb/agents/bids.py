@@ -13,7 +13,6 @@ from __future__ import annotations
 import re
 import statistics
 from datetime import date, timedelta
-from pathlib import Path
 from typing import Literal, Optional
 
 from pydantic import BaseModel, Field
@@ -26,8 +25,6 @@ from ..schemas import (
     BidLevelingReport,
     BidLine,
     Document,
-    Evidence,
-    LeadTime,
     LeveledBid,
     Plug,
     Recommendation,
@@ -36,9 +33,9 @@ from ..schemas import (
     Statement,
     Term,
 )
-from ..trust import numbers_in
-from ..units import lead_time_basis, parse_weeks
+from ..trust import normalize, number_supported
 from .common import CITE_RULES, Cite, as_paths, money, parse_date, signals_for, to_evidence
+from .leadtime import _as_lead_time
 
 # --------------------------------------------------------------------------- what the model fills in
 
@@ -212,7 +209,7 @@ def _confirm_on_image(doc: Document, page: int, value: float, what: str) -> bool
         image_ids=[f"pdf:{doc.sha256}:p{page}:x2.0"],
         task=f"confirm:{doc.doc_id}",
     )
-    return any(abs(n - value) < 0.5 for n in numbers_in(out.printed))
+    return number_supported(value, out.printed or "", tolerance=0, allow_scaled=False)
 
 
 # --------------------------------------------------------------------------- leveling (deterministic)
@@ -235,8 +232,8 @@ def _build_bid(doc: Document, x: XBid, scope: list[ScopeItem], main: set[str], a
     agree = None
     if lb.base_evidence and x.base_total is not None and signals_for(lb.base_evidence, doc).from_ocr:
         agree = _confirm_on_image(doc, lb.base_evidence.page, x.base_total, "total base bid price")
-        if agree and not lb.base_evidence.verified:  # transcription slip, but the image itself shows the number
-            lb.base_evidence.verified, lb.base_evidence.note = True, "confirmed by a second read of the page image"
+        if agree is False:
+            lb.base_evidence.verified, lb.base_evidence.note = False, "The second read of the scanned page did not confirm the total."
     sigs.append(signals_for(lb.base_evidence, doc, method="rule", value_checked=bool(lb.base_evidence and lb.base_evidence.verified), passes_agree=agree))
     if x.base_total is None:
         lb.risk_flags.append("No stated base bid total was found.")
@@ -249,7 +246,7 @@ def _build_bid(doc: Document, x: XBid, scope: list[ScopeItem], main: set[str], a
                 scope_id=_norm_sid(ln.scope_id, valid),
                 amount=ln.amount,
                 included_no_charge=ln.included_no_charge or ln.amount == 0,
-                evidence=to_evidence(ln.cite, doc, amount=ln.amount if ln.amount else None),
+                evidence=to_evidence(ln.cite, doc, amount=ln.amount),
             )
         )
     for st in x.statements:
@@ -258,7 +255,7 @@ def _build_bid(doc: Document, x: XBid, scope: list[ScopeItem], main: set[str], a
             Statement(
                 kind=st.kind,
                 text=st.text,
-                scope_ids=[s for s in (_norm_sid(i, valid) for i in st.scope_ids) if s],
+                scope_ids=list(dict.fromkeys(s for s in (_norm_sid(i, valid) for i in st.scope_ids) if s)),
                 amount=(-amt if amt and st.direction == "deduct" else amt),
                 brings_to_spec=st.restores_rfq_requirement and st.direction != "deduct",
                 evidence=to_evidence(st.cite, doc, amount=amt),
@@ -268,10 +265,11 @@ def _build_bid(doc: Document, x: XBid, scope: list[ScopeItem], main: set[str], a
         lb.terms.append(Term(name=t.name, text=t.text, evidence=to_evidence(t.cite, doc)))
 
     # arithmetic: do the printed lines add up to the printed total?
-    priced = [ln.amount for ln in lb.line_items if ln.amount and ln.amount > 0]
-    if priced:
+    priced_lines = [ln for ln in lb.line_items if ln.amount]
+    priced = [ln.amount for ln in priced_lines if ln.evidence.verified]
+    if priced and len(priced) == len(priced_lines):
         lb.line_items_sum = round(sum(priced), 2)
-    if len(priced) >= 2 and lb.base_total and 0.5 * lb.base_total <= lb.line_items_sum <= 1.5 * lb.base_total:
+    if len(priced) >= 2 and lb.line_items_sum is not None and lb.base_total and lb.base_evidence and lb.base_evidence.verified and 0.5 * lb.base_total <= lb.line_items_sum <= 1.5 * lb.base_total:
         diff = lb.base_total - lb.line_items_sum
         if abs(diff) > 1:
             lb.arithmetic_flag = f"Line items add up to {money(lb.line_items_sum)} but the stated total is {money(lb.base_total)} (difference {money(abs(diff))})."
@@ -288,7 +286,8 @@ def _build_bid(doc: Document, x: XBid, scope: list[ScopeItem], main: set[str], a
         qual = [st for st in about if st.kind == "qualification"]
         incl = [st for st in about if st.kind == "inclusion"] + [ln for ln in lines if ln.included_no_charge]
         if priced_lines:
-            cov = ScopeCoverage(scope_id=sid, status="INCLUDED", price=sum(ln.amount for ln in priced_lines), evidence=priced_lines[0].evidence)
+            weakest_source = min((ln.evidence for ln in priced_lines), key=lambda ev: (ev.verified, ev.match_score))
+            cov = ScopeCoverage(scope_id=sid, status="INCLUDED", price=sum(ln.amount for ln in priced_lines), evidence=weakest_source)
             if excl:
                 cov.note = "priced in the breakdown but also listed as excluded"
                 lb.clarifications.append(f"You price {names[sid]} but also list it as excluded. Is it in your base bid?")
@@ -314,19 +313,27 @@ def _build_bid(doc: Document, x: XBid, scope: list[ScopeItem], main: set[str], a
     # commercial terms
     lead = next((t for t in lb.terms if t.name == "lead_time"), None)
     lt_text = x.lead_time or (lead.text if lead else None)
-    rng = parse_weeks(lt_text)
-    if rng:
-        lb.lead_time = LeadTime(low_weeks=rng[0], high_weeks=rng[1], basis=lead_time_basis(lt_text), text=lt_text or "",
-                                evidence=to_evidence(x.lead_time_cite, doc) or (lead.evidence if lead else None))
+    quoted = _as_lead_time(lt_text)
+    if quoted:
+        lead_evidence = to_evidence(x.lead_time_cite, doc) or (lead.evidence if lead else None)
+        if lead_evidence and lead_evidence.verified and normalize(lt_text) not in normalize(lead_evidence.quote):
+            lead_evidence = lead_evidence.model_copy(update={"verified": False, "note": "The quoted words do not show the stated lead time."})
+        quoted.evidence = lead_evidence
+        lb.lead_time = quoted
+        if lead_evidence is None or not lead_evidence.verified:
+            lb.clarifications.append("Can you confirm the quoted manufacturing lead time in writing?")
         if lb.lead_time.basis == "unknown":
             lb.clarifications.append("Is your lead time counted from purchase order or from approved submittals?")
     else:
         lb.clarifications.append("Please state your lead time in weeks and whether it runs from order or from submittal approval.")
 
-    val_ev = to_evidence(x.validity_cite, doc)
     expires = parse_date(x.validity_until)
-    if expires is None and x.validity_days and lb.bid_date:
-        expires = lb.bid_date + timedelta(days=x.validity_days)
+    val_ev = to_evidence(x.validity_cite, doc, amount=x.validity_days if expires is None else None)
+    if expires is None and x.validity_days is not None and lb.bid_date and val_ev and val_ev.verified:
+        if 0 <= x.validity_days <= (date.max - lb.bid_date).days:
+            expires = lb.bid_date + timedelta(days=x.validity_days)
+    if expires is None or val_ev is None or not val_ev.verified:
+        lb.clarifications.append("Until what date will you hold the quoted base bid price?")
     if val_ev and val_ev.verified and expires:
         lb.validity_expires = expires
         today = today or settings().today
@@ -353,7 +360,7 @@ def _apply_plugs(bids: list[LeveledBid], scope: list[ScopeItem]) -> None:
         for cov in b.coverage:
             if cov.status not in ("EXCLUDED", "SILENT"):
                 continue
-            own_add = next((st for st in b.statements if cov.scope_id in st.scope_ids and st.kind == "exclusion"
+            own_add = next((st for st in b.statements if st.scope_ids == [cov.scope_id] and st.kind == "exclusion"
                             and st.amount and st.amount > 0 and st.evidence.verified), None)
             if own_add:
                 b.plugs.append(Plug(scope_id=cov.scope_id, amount=own_add.amount, basis=f"{b.bidder}'s own add price for {names[cov.scope_id]}"))
@@ -362,7 +369,7 @@ def _apply_plugs(bids: list[LeveledBid], scope: list[ScopeItem]) -> None:
                 (o.bidder, c.price)
                 for o in bids if o is not b
                 for c in o.coverage
-                if c.scope_id == cov.scope_id and c.status == "INCLUDED" and c.price and c.price > 0 and c.evidence and c.evidence.verified
+                if c.scope_id == cov.scope_id and c.status == "INCLUDED" and not c.note and c.price and c.price > 0 and c.evidence and c.evidence.verified
             ]
             if others:
                 amt = round(statistics.median(p for _, p in others), 2)
@@ -394,17 +401,30 @@ def _finish(b: LeveledBid, sigs: list, names: dict[str, str]) -> None:
                                    question=f"Please spot-check {b.bidder}'s coverage against the original bid.")
 
 
+def price_blockers(bid: LeveledBid) -> list[str]:
+    reasons = [flag for flag in bid.risk_flags if flag.startswith("Leveled total is incomplete")]
+    if not reasons and any(plug.needs_estimator for plug in bid.plugs):
+        reasons.append("The leveled total is incomplete because a scope item has no price basis.")
+    if bid.base_evidence is None or not bid.base_evidence.verified:
+        reasons.append("The stated base bid total could not be verified.")
+    return reasons
+
+
 def _recommend(bids: list[LeveledBid], names: dict[str, str]) -> Recommendation:
+    if not names:
+        return Recommendation(choice=None, reasons=["No scope items were identified for comparison."], confidence=0.0,
+                              handoff=decide_handoff(0.0, verdict="NEEDS_REVIEW", reason="The bid scope is unknown.",
+                                                     question="Which scope items should every bid cover?"))
     ranked = sorted((b for b in bids if b.leveled_total is not None), key=lambda b: b.leveled_total)
     if not ranked:
         return Recommendation(choice=None, reasons=["No bid has a usable total."], confidence=0.0,
                               handoff=decide_handoff(0.0, reason="No usable totals.", question="Please check the bid documents."))
 
     def blocking(b: LeveledBid) -> list[str]:
-        out = [f for f in b.risk_flags if f.startswith(("Qualification", "Bid validity expired", "Leveled total is incomplete"))]
-        if b.base_evidence is None or not b.base_evidence.verified:
-            out.append("stated total not confirmed")
-        return out
+        return price_blockers(b) + [
+            f for f in b.risk_flags if f.startswith(("Qualification", "Bid validity expired"))
+            or (f.startswith("Bid validity ends") and "before the planned award" in f)
+        ]
 
     paper_low = min((b for b in bids if b.base_total is not None), key=lambda b: b.base_total)
     choice = next((b for b in ranked if not blocking(b)), None)

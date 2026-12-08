@@ -87,11 +87,15 @@ def reference_ranges(category: str | None) -> tuple[list[RefRange], str]:
 
 
 def _as_lead_time(quoted) -> LeadTime | None:
-    if quoted is None or isinstance(quoted, LeadTime):
-        return quoted
+    if quoted is None:
+        return None
+    if isinstance(quoted, LeadTime):
+        if 0 < quoted.low_weeks <= quoted.high_weeks and math.isfinite(quoted.high_weeks):
+            return quoted
+        return None
     text = str(quoted).strip()
     found = parse_weeks_all(text) or (parse_weeks_all(text + " weeks") if re.match(r"^\s*[\d.]+(\s*-\s*[\d.]+)?\s*$", text) else [])
-    if not found:
+    if not found or not all(0 < lo <= hi and math.isfinite(hi) for lo, hi in found):
         return None
     return LeadTime(low_weeks=min(lo for lo, _ in found), high_weeks=max(hi for _, hi in found), basis=lead_time_basis(text),
                     text=text, options=len(found))

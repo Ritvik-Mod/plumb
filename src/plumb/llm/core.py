@@ -20,7 +20,7 @@ from typing import Iterator, TypeVar
 
 from pydantic import BaseModel
 
-from ..config import Settings, price_for, settings
+from ..config import OPENAI_COMPAT_PROVIDERS, Settings, price_for, settings
 from ..schemas import RunMeta
 
 T = TypeVar("T", bound=BaseModel)
@@ -106,6 +106,8 @@ _record_lock = threading.Lock()
 def _record(usage: Usage | None, model: str, cached: bool) -> None:
     pin, pout = price_for(model)
     with _record_lock:
+        if usage and not cached and not (pin or pout):
+            warn(f"No list price is configured for {model}. Cost is unavailable.")
         _record_locked(usage, pin, pout, cached)
 
 
@@ -127,7 +129,7 @@ def _record_locked(usage: Usage | None, pin: float, pout: float, cached: bool) -
 class Cache:
     def __init__(self, path, readonly: bool = False):
         if readonly:
-            self._db = sqlite3.connect(f"file:{path}?mode=ro", uri=True, check_same_thread=False)
+            self._db = sqlite3.connect(f"{path.resolve().as_uri()}?mode=ro", uri=True, check_same_thread=False)
         else:
             path.parent.mkdir(parents=True, exist_ok=True)
             self._db = sqlite3.connect(path, check_same_thread=False)
@@ -159,6 +161,7 @@ class LLM:
         replay = self.s.replay_dir / "llm.sqlite"
         self.replay = Cache(replay, readonly=True) if replay.is_file() else None
         self._provider = None
+        self._provider_lock = threading.Lock()
         self._last_call = 0.0
         self._lock = threading.Lock()
         self.stats = {"calls": 0, "cache_hits": 0}  # running totals, for progress displays
@@ -168,11 +171,12 @@ class LLM:
         return self.s.model
 
     def _get_provider(self):
-        if self._provider is None:
-            from .providers import make_provider
+        with self._provider_lock:
+            if self._provider is None:
+                from .providers import make_provider
 
-            self._provider = make_provider(self.s)
-        return self._provider
+                self._provider = make_provider(self.s)
+            return self._provider
 
     def _throttle(self) -> None:
         gap = 60.0 / max(self.s.rpm, 1)
@@ -206,6 +210,10 @@ class LLM:
         schema_sig = json.dumps(schema.model_json_schema(), sort_keys=True)
         img_key = list(image_ids) if image_ids and len(image_ids) == len(images) else images
         key = self._key("json", self.s.provider, self.s.model, system, prompt, schema_sig, *img_key)
+        if self.s.provider in OPENAI_COMPAT_PROVIDERS and self.s.openai_base_url:
+            key = self._key(key, "endpoint", self.s.openai_base_url.rstrip("/"))
+        if self.s.provider == "gemini" and self.s.temperature is not None:
+            key = self._key(key, "temperature", str(self.s.temperature))
         hit = self.cache.get(key)
         if hit is None and self.replay is not None:
             hit = self.replay.get(key)
@@ -213,11 +221,13 @@ class LLM:
             self.stats["cache_hits"] += 1
             _record(None, self.s.model, cached=True)
             return schema.model_validate_json(hit)
-        if self.s.offline or not self.s.api_key():
-            why = "offline mode is on" if self.s.offline else "no API key was found"
+        if not self.s.live_available:
+            why = "offline mode is enabled" if self.s.offline else "no API key or local model endpoint is configured"
             raise OfflineCacheMiss(
-                f"{why} and there is no recorded response for '{task or schema.__name__}'. The sample packages in "
-                f"data/packages replay a recorded run; for other documents add GEMINI_API_KEY to .env (free from Google AI Studio).")
+                f"No recorded response for '{task or schema.__name__}' and {why}. "
+                "Add a provider key to .env or configure a local model, then check `plumb doctor`. "
+                "To replay a recording, use the matching provider, model and input files."
+            )
         provider = self._get_provider()
         self._throttle()
         obj, usage = provider.generate_json(system=system, prompt=prompt, schema=schema, images=images, max_tokens=max_tokens)
@@ -244,15 +254,18 @@ class LLM:
 
 
 _llm: LLM | None = None
+_llm_lock = threading.Lock()
 
 
 def get_llm() -> LLM:
     global _llm
-    if _llm is None:
-        _llm = LLM()
-    return _llm
+    with _llm_lock:
+        if _llm is None:
+            _llm = LLM()
+        return _llm
 
 
 def reset_llm() -> None:
     global _llm
-    _llm = None
+    with _llm_lock:
+        _llm = None

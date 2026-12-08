@@ -8,6 +8,7 @@ from pathlib import Path
 import typer
 from rich.console import Console
 from rich.table import Table
+from rich.text import Text
 
 app = typer.Typer(add_completion=False, no_args_is_help=True, help="Plumb: procurement agents whose answers you can check.")
 err = Console(stderr=True)
@@ -38,7 +39,11 @@ def doctor():
         from .llm.core import Cache
 
         t.add_row("recorded run", f"{len(Cache(replay, readonly=True))} responses in {replay.relative_to(s.replay_dir.parent)}")
-    mode = "offline: recorded responses only" if s.offline else ("live" if s.api_key() else "no key: recorded responses only")
+    else:
+        t.add_row("recorded run", "missing")
+    mode = "live" if s.live_available else "recorded and cached responses only"
+    if s.offline:
+        mode += " (PLUMB_OFFLINE=1)"
     t.add_row("mode", mode)
     t.add_row("rate limit", f"{s.rpm} requests/min")
     t.add_row("cache", str(s.cache_dir))
@@ -51,17 +56,24 @@ def doctor():
 def models():
     """List the models your key can use (Gemini only)."""
     from .config import settings
+    from .llm.core import LLMError
 
     s = settings()
     if s.provider != "gemini":
         raise typer.BadParameter("Model listing is only wired up for Gemini.")
     from google import genai
+    from google.genai.errors import APIError
 
-    client = genai.Client(api_key=s.api_key())
-    for m in client.models.list():
-        actions = getattr(m, "supported_actions", None) or []
-        if "generateContent" in actions:
-            print(m.name.removeprefix("models/"))
+    key = s.api_key()
+    if not key:
+        raise LLMError("Set GEMINI_API_KEY in .env to list available Gemini models.")
+    try:
+        with genai.Client(api_key=key) as client:
+            for model in client.models.list():
+                if model.name and "generateContent" in (model.supported_actions or []):
+                    print(model.name.removeprefix("models/"))
+    except APIError as e:
+        raise LLMError(f"Gemini model listing failed (HTTP {e.code}). Check the configured key and quota.") from e
 
 
 @app.command()
@@ -129,9 +141,11 @@ def review(package_dir: Path, need_by: str = typer.Option(None), award_date: str
     err.rule("Recommendation")
     err.print(f"[bold]{rec.choice or 'no recommendation'}[/bold]  confidence {rec.confidence:.2f}" + ("  [yellow]needs a person[/yellow]" if rec.handoff.needs_human else ""))
     for reason in rec.reasons:
-        err.print(f"  - {reason}")
+        err.print(f"  - {reason}", markup=False)
     m = r.meta
     err.print(f"[dim]{m.provider}/{m.model}: {m.llm_calls} calls ({m.cache_hits} cached), {m.input_tokens:,} in / {m.output_tokens:,} out tokens, ${m.cost_usd:.4f}, {m.seconds:.1f}s[/dim]")
+    for warning in m.warnings:
+        err.print(Text(warning, style="yellow"))
 
 
 outbox_app = typer.Typer(help="Drafted messages awaiting a person's approval.", no_args_is_help=True)
@@ -207,8 +221,8 @@ def main() -> None:
 
     try:
         app()
-    except (LLMError, ValueError, FileNotFoundError) as e:
-        err.print(f"[red]{type(e).__name__}:[/red] {e}")
+    except (LLMError, ValueError, OSError) as e:
+        err.print(Text.assemble((f"{type(e).__name__}: ", "red"), str(e)))
         raise SystemExit(2)
 
 

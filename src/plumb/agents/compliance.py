@@ -11,6 +11,7 @@ it is MISSING, and the reviewer comment says what to provide.
 from __future__ import annotations
 
 import re
+from math import isclose
 from typing import Literal, Optional
 
 from pydantic import BaseModel, Field
@@ -19,9 +20,9 @@ from ..confidence import Signals, confidence, decide_handoff, weakest
 from ..config import settings
 from ..ingest import as_prompt, load_documents
 from ..llm import get_llm, metered, run_parallel, warn
-from ..schemas import ComplianceFinding, ComplianceReport, Document, Evidence, Requirement
+from ..schemas import ComplianceFinding, ComplianceReport, Document, Requirement
 from ..trust import normalize, number_supported
-from ..units import compare, parse_quantity, to_canonical
+from ..units import Quantity, compare, parse_quantities, parse_quantity, to_canonical
 from .common import CITE_RULES, Cite, as_paths, signals_for, to_evidence
 
 # --------------------------------------------------------------------------- what the model fills in
@@ -127,8 +128,18 @@ def extract_requirements(spec: Document) -> list[Requirement]:
                 continue
             seen.add(key)
             ev = to_evidence(Cite(page=r.page, quote=r.text), spec)
-            if r.kind == "numeric" and r.value and ev.verified and not number_supported(_first_number(r.value), ev.quote):
-                ev.verified, ev.note = False, "required value not in the quoted text"
+            if r.kind == "numeric" and r.value and ev.verified:
+                specified = to_canonical(r.value, r.unit)
+                quoted = parse_quantities(ev.quote)
+                if quoted or specified is None:
+                    supported = specified is not None and _quantity_supported(specified, quoted)
+                else:
+                    unit_text = normalize(r.unit or "")
+                    supported = number_supported(_first_number(r.value), ev.quote, tolerance=0, allow_scaled=False) and (
+                        not unit_text or re.search(rf"(?<!\w){re.escape(unit_text)}(?!\w)", normalize(ev.quote))
+                    )
+                if not supported:
+                    ev.verified, ev.note = False, "required number or unit not in the quoted text"
             reqs.append(
                 Requirement(
                     req_id="", clause=r.clause, text=r.text, attribute=r.attribute, kind=r.kind, operator=r.operator,
@@ -147,40 +158,54 @@ def _first_number(value: str) -> float:
 
 
 def _clause_key(clause: str) -> tuple:
-    return tuple(int(p) if p.isdigit() else p for p in re.split(r"[.\s()]+", clause or "") if p)
+    return tuple((0, int(p)) if p.isdecimal() else (1, p.casefold()) for p in re.split(r"[.\s()]+", clause) if p)
+
+
+def _quantity_supported(quantity: Quantity, quoted: list[Quantity]) -> bool:
+    return any(
+        q.unit == quantity.unit and isclose(q.value, quantity.value, rel_tol=1e-9)
+        for q in quoted
+    )
 
 
 # --------------------------------------------------------------------------- verdicts (code first)
 
 _CONFLICTS = [  # (word the spec requires, word in the submittal that contradicts it)
-    ("copper", "alumin"),
+    ("copper", "alumin(?:um|ium)"),
     ("drawout", "fixed"),
     ("draw-out", "fixed"),
     ("silver", "tin"),
     ("electrically operated", "manually operated"),
-    ("power circuit breaker", "molded case"),
+    ("power circuit breakers?", "molded[ -]case"),
 ]
 
 
 def _rule_verdict(req: Requirement, offered: str, quote: str) -> tuple[str | None, str, bool | None]:
     """Return (verdict or None, method, value_checked) when code can decide."""
-    text = f"{offered or ''} {quote or ''}"
     if req.kind == "numeric" and req.value:
         need = to_canonical(req.value, req.unit)
         if need is not None:
-            got = parse_quantity(offered, want_unit=need.unit) or parse_quantity(quote, want_unit=need.unit)
+            got = parse_quantity(offered, want_unit=need.unit)
+            quoted = [q for q in parse_quantities(quote) if q.unit == need.unit]
+            if got is not None and not _quantity_supported(got, quoted):
+                return "NEEDS_REVIEW", "rule:numeric", False
+            if got is None and len({q.value for q in quoted}) > 1:
+                return "NEEDS_REVIEW", "rule:numeric", False
+            if got is None and quoted:
+                got = quoted[0]
             ok = compare(need, got, req.operator if req.operator in (">=", "<=", "==") else ">=") if got else None
             if ok is not None:
-                printed = _first_number(got.raw)  # the number as printed ("18" months), not the converted value
-                return ("COMPLIES" if ok else "DEVIATES"), "rule:numeric", number_supported(printed, quote) or number_supported(printed, offered or "")
-    low_req, low_off = normalize(f"{req.value or ''} {req.text}"), offered_part(text)
+                return ("COMPLIES" if ok else "DEVIATES"), "rule:numeric", True
+    low_req, low_off = normalize(req.text), offered_part(quote)
     for want, bad in _CONFLICTS:
         # whole words only: "tin" must not match "testing"; and if the submittal names both, code does not decide
-        if re.search(rf"\b{want}", low_req) and re.search(rf"\b{bad}", low_off) and not re.search(rf"\b{want}", low_off):
+        if re.search(rf"\b{want}\b", low_req) and re.search(rf"\b{bad}\b", low_off) and not re.search(rf"\b{want}\b", low_off):
             return "DEVIATES", "rule:text", None
     if req.kind == "standard" and req.value:
         std = normalize(req.value)
-        if re.search(r"\d", std) and std in low_off:
+        if re.search(r"\d", std) and re.search(rf"(?<!\w){re.escape(std)}(?!\w)", low_off):
+            if re.search(r"\b(?:not|no|without|pending|except|non[ -])\b", low_off):
+                return "NEEDS_REVIEW", "rule:text", None
             return "COMPLIES", "rule:text", None
     return None, "llm:judgment", None
 
@@ -195,8 +220,8 @@ def spec_conflicts(offer_text: str, reqs: list[Requirement], limit: int = 3) -> 
     low = offered_part(offer_text)
     hits = []
     for r in reqs:
-        lr = normalize(f"{r.value or ''} {r.text}")
-        if any(re.search(rf"\b{w}", lr) and re.search(rf"\b{b}", low) and not re.search(rf"\b{w}", low) for w, b in _CONFLICTS):
+        lr = normalize(r.text)
+        if any(re.search(rf"\b{w}\b", lr) and re.search(rf"\b{b}\b", low) and not re.search(rf"\b{w}\b", low) for w, b in _CONFLICTS):
             hits.append(r)
     return hits[:limit]
 
@@ -205,6 +230,10 @@ _FROM_STATUS = {"meets": "COMPLIES", "deviates": "DEVIATES", "unclear": "NEEDS_R
 
 
 def _judge(req: Requirement, xf: XFinding | None, sub: Document, second: XFinding | None) -> ComplianceFinding:
+    if not req.evidence.verified:
+        return _finding(req, "NEEDS_REVIEW", None, None, "no_evidence",
+                        "The extracted requirement could not be verified against the specification.",
+                        Signals(method="rule", evidence_verified=False), sub)
     if xf is None or xf.status == "not_shown" or xf.cite is None:
         agree = None if second is None else second.status == "not_shown"
         if second is not None and not agree and second.cite is not None:
@@ -221,6 +250,10 @@ def _judge(req: Requirement, xf: XFinding | None, sub: Document, second: XFindin
                         Signals(method="llm", evidence_verified=False, match_score=ev.match_score), sub)
 
     verdict, method, value_checked = _rule_verdict(req, xf.offered or "", ev.quote)
+    if value_checked is False:
+        return _finding(req, "NEEDS_REVIEW", xf.offered, ev, method,
+                        "The offered number and unit could not be verified in the quoted submittal text.",
+                        signals_for(ev, sub, method="rule", value_checked=False), sub)
     model_verdict = _FROM_STATUS[xf.status]
     if verdict is None:
         verdict = model_verdict
@@ -266,22 +299,25 @@ def _comment(f: ComplianceFinding) -> str | None:
 
 def action_code(findings: list[ComplianceFinding]) -> tuple[str, str]:
     """The reviewer's stamp, decided from the findings by a fixed rule."""
+    if not findings:
+        return "NEEDS_REVIEW", "No checkable requirements were found in the specification."
     crit_dev = [f for f in findings if f.verdict == "DEVIATES" and f.requirement.critical]
     other_dev = [f for f in findings if f.verdict == "DEVIATES" and not f.requirement.critical]
     crit_missing = [f for f in findings if f.verdict == "MISSING" and f.requirement.critical]
-    crit_review = [f for f in findings if f.verdict == "NEEDS_REVIEW" and f.requirement.critical]
+    other_missing = [f for f in findings if f.verdict == "MISSING" and not f.requirement.critical]
+    unresolved = [f for f in findings if f.verdict == "NEEDS_REVIEW"]
 
     def names(fs):
         return ", ".join(f"{f.requirement.clause} {f.requirement.attribute.replace('_', ' ')}" for f in fs[:6])
 
     if crit_dev:
         return "REVISE_AND_RESUBMIT", f"{len(crit_dev)} critical deviation(s): {names(crit_dev)}."
-    if crit_review:
-        return "NEEDS_REVIEW", f"A person must settle {len(crit_review)} critical item(s) before a stamp: {names(crit_review)}."
+    if unresolved:
+        return "NEEDS_REVIEW", f"A person must settle {len(unresolved)} item(s) before a stamp: {names(unresolved)}."
     if len(crit_missing) >= 3:
         return "REVISE_AND_RESUBMIT", f"Submittal does not show {len(crit_missing)} critical requirements: {names(crit_missing)}."
-    if other_dev or crit_missing:
-        notes = other_dev + crit_missing
+    if other_dev or crit_missing or other_missing:
+        notes = other_dev + crit_missing + other_missing
         return "APPROVED_AS_NOTED", f"No critical deviations. Note: {names(notes)}."
     return "APPROVED", "Every checked requirement is shown and complies."
 
@@ -300,21 +336,23 @@ def _read_submittal(sub: Document, reqs: list[Requirement], system: str, task: s
 def check_submittal(spec, submittal, requirements: list[Requirement] | None = None, second_read: bool = True) -> ComplianceReport:
     """Check one submittal against a spec section. Pass `requirements` to reuse a spec already read."""
     with metered("check_submittal") as meter:
+        spec_paths, sub_paths = as_paths(spec), as_paths(submittal)
+        if not spec_paths or not sub_paths:
+            raise ValueError("A specification and a submittal file are required.")
         llm = get_llm()
-        spec_doc = load_documents(as_paths(spec)[:1], llm)[0]
-        sub_doc = load_documents(as_paths(submittal)[:1], llm)[0]
+        spec_doc = load_documents(spec_paths[:1], llm)[0]
+        sub_doc = load_documents(sub_paths[:1], llm)[0]
         reqs = requirements if requirements is not None else extract_requirements(spec_doc)
-        dropped = [r for r in reqs if not r.evidence.verified]
-        if dropped and len(dropped) < len(reqs):  # a requirement must exist in the spec to be enforced
-            warn(f"{len(dropped)} requirement(s) were left out because their text could not be found in the spec.")
-            reqs = [r for r in reqs if r.evidence.verified]
+        verified = [r for r in reqs if r.evidence.verified]
+        if len(verified) < len(reqs):
+            warn(f"{len(reqs) - len(verified)} requirement(s) could not be verified against the specification.")
 
-        first = _read_submittal(sub_doc, reqs, SYSTEM_CHECK, f"check:{sub_doc.doc_id}")
+        first = _read_submittal(sub_doc, verified, SYSTEM_CHECK, f"check:{sub_doc.doc_id}") if verified else XFindings(vendor=None, findings=[])
         by_id = {f.req_id.strip().upper(): f for f in first.findings}
         second_by_id: dict[str, XFinding] = {}
         if second_read:
             # an independent second read of the items that decide the stamp
-            pick = [r for r in reqs if r.critical or (by_id.get(r.req_id) and by_id[r.req_id].status in ("deviates", "unclear"))]
+            pick = [r for r in verified if r.critical or (by_id.get(r.req_id) and by_id[r.req_id].status in ("deviates", "unclear"))]
             if pick:
                 second = _read_submittal(sub_doc, pick, SYSTEM_SECOND, f"second:{sub_doc.doc_id}")
                 second_by_id = {f.req_id.strip().upper(): f for f in second.findings}
@@ -326,6 +364,10 @@ def check_submittal(spec, submittal, requirements: list[Requirement] | None = No
         conf = weakest((f.confidence for f in drivers if f.verdict != "MISSING"), default=0.6)
         if code == "NEEDS_REVIEW":
             conf = min(conf, 0.5)
+        flagged = next((f.handoff for f in findings if f.handoff.needs_human), None)
+        handoff = flagged or decide_handoff(conf, verdict=code,
+                                            reason=why if code == "NEEDS_REVIEW" else "Some findings rest on weak evidence.",
+                                            question=f"Please confirm the {code.replace('_', ' ').lower()} stamp for {sub_doc.filename}.")
         return ComplianceReport(
             spec_doc=spec_doc.filename,
             submittal_doc=sub_doc.filename,
@@ -335,8 +377,6 @@ def check_submittal(spec, submittal, requirements: list[Requirement] | None = No
             action_code=code,
             action_rationale=why,
             confidence=conf,
-            handoff=decide_handoff(conf, verdict="NEEDS_REVIEW" if code == "NEEDS_REVIEW" else None,
-                                   reason=why if code == "NEEDS_REVIEW" else "Some findings rest on weak evidence.",
-                                   question=f"Please confirm the {code.replace('_', ' ').lower()} stamp for {sub_doc.filename}."),
+            handoff=handoff,
             meta=meter.to_meta(settings()),
         )

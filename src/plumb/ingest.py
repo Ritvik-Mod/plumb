@@ -13,13 +13,16 @@ import email.policy
 import hashlib
 import io
 import re
+from contextlib import closing
 from datetime import date, datetime
 from pathlib import Path
+from threading import Lock
 
 from .schemas import Document, Page
 
 PDF_MIN_TEXT = 40  # characters; below this a PDF page is treated as a scan
 CHUNK = 3500
+_PDFIUM_LOCK = Lock()  # PDFium calls are only safe from one thread at a time.
 
 
 def slug(name: str) -> str:
@@ -52,32 +55,44 @@ def _fmt_cell(v) -> str:
     return str(v).strip()
 
 
-def render_pdf_page(path: str | Path, page_number: int, scale: float = 2.0) -> bytes:
+def pdf_page_image(path: str | Path, page_number: int, scale: float = 2.0, max_dimension: int | None = None):
     import pypdfium2 as pdfium
 
-    pdf = pdfium.PdfDocument(str(path))
-    page = pdf[page_number - 1]
-    img = page.render(scale=scale).to_pil()
+    with _PDFIUM_LOCK, pdfium.PdfDocument(path) as pdf:
+        if not 1 <= page_number <= len(pdf):
+            raise IndexError("Page not found in this document.")
+        with closing(pdf[page_number - 1]) as page:
+            if max_dimension is not None:
+                scale = min(scale, max_dimension / max(page.get_size()))
+            with closing(page.render(scale=scale)) as bitmap:
+                return bitmap.to_pil().copy(), scale
+
+
+def render_pdf_page(path: str | Path, page_number: int, scale: float = 2.0) -> bytes:
+    img, _ = pdf_page_image(path, page_number, scale)
     buf = io.BytesIO()
     img.save(buf, format="PNG")
     return buf.getvalue()
 
 
+def transcribe_pdf_page(path: Path, page: int, llm, file_id: str) -> Page:
+    img = render_pdf_page(path, page, scale=2.0)
+    text = llm.transcribe(img, hint=f"Page {page} of {path.name}.", image_id=f"pdf:{file_id}:p{page}:x2.0")
+    return Page(number=page, text=text, source="ocr")
+
+
 def _load_pdf(path: Path, llm) -> list[Page]:
     import pypdfium2 as pdfium
 
-    pdf = pdfium.PdfDocument(str(path))
     pages: list[Page] = []
-    file_id = None
-    for i in range(len(pdf)):
-        text = pdf[i].get_textpage().get_text_range().replace("\r\n", "\n").replace("\r", "\n")
-        if len(text.strip()) >= PDF_MIN_TEXT or llm is None:
-            pages.append(Page(number=i + 1, text=text, source="text"))
-            continue
-        img = render_pdf_page(path, i + 1, scale=2.0)
-        file_id = file_id or hashlib.sha256(path.read_bytes()).hexdigest()
-        pages.append(Page(number=i + 1, text=llm.transcribe(img, hint=f"Page {i + 1} of {path.name}.", image_id=f"pdf:{file_id}:p{i + 1}:x2.0"),
-                          source="ocr"))
+    with _PDFIUM_LOCK, pdfium.PdfDocument(path) as pdf:
+        for i in range(len(pdf)):
+            with closing(pdf[i]) as page, closing(page.get_textpage()) as text_page:
+                text = text_page.get_text_range().replace("\r\n", "\n").replace("\r", "\n")
+                pages.append(Page(number=i + 1, text=text))
+    if llm is not None and any(len(pg.text.strip()) < PDF_MIN_TEXT for pg in pages):
+        file_id = hashlib.sha256(path.read_bytes()).hexdigest()
+        pages = [transcribe_pdf_page(path, pg.number, llm, file_id) if len(pg.text.strip()) < PDF_MIN_TEXT else pg for pg in pages]
     return pages
 
 
@@ -163,17 +178,23 @@ def load_document(path: str | Path, llm=None, doc_id: str | None = None) -> Docu
     )
 
 
-def load_documents(paths, llm=None) -> list[Document]:
-    docs, seen = [], set()
+def document_ids(paths) -> list[str]:
+    """Allocate the same unique IDs for a document group without opening the files."""
+    ids, seen = [], set()
     for path in paths:
-        d = load_document(path, llm)
-        base, n = d.doc_id, 2
-        while d.doc_id in seen:
-            d.doc_id = f"{base}_{n}"
+        base = doc_id = slug(Path(path).stem)
+        n = 2
+        while doc_id in seen:
+            doc_id = f"{base}_{n}"
             n += 1
-        seen.add(d.doc_id)
-        docs.append(d)
-    return docs
+        seen.add(doc_id)
+        ids.append(doc_id)
+    return ids
+
+
+def load_documents(paths, llm=None) -> list[Document]:
+    paths = list(paths)
+    return [load_document(path, llm, doc_id) for path, doc_id in zip(paths, document_ids(paths), strict=True)]
 
 
 def as_prompt(doc: Document, pages: list[int] | None = None) -> str:

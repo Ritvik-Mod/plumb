@@ -45,6 +45,18 @@ def test_real_sentence_with_changed_number_is_rejected():
     assert "number" in e.note
 
 
+def test_a_number_elsewhere_on_the_line_cannot_verify_a_modified_quote():
+    doc = DOC.model_copy(update={"pages": [Page(number=1, text="Main interrupting rating is 50 kA RMS symmetric. Alternate is 65 kA.")]})
+    quote = Evidence(doc_id=doc.doc_id, page=1, quote="Main interrupting rating is 65 kA RMS symmetric.")
+    assert not verify(quote, {doc.doc_id: doc}).verified
+
+
+def test_a_quote_that_truncates_a_printed_number_is_rejected():
+    doc = DOC.model_copy(update={"pages": [Page(number=1, text="Total bid price $1,688,900.")]})
+    quote = Evidence(doc_id=doc.doc_id, page=1, quote="Total bid price $1,688")
+    assert not verify(quote, {doc.doc_id: doc}).verified
+
+
 def test_unknown_document_is_not_trusted():
     e = verify(Evidence(doc_id="other", page=1, quote="anything at all"), {**DOCS, "b": DOC})
     assert not e.verified

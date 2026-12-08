@@ -8,8 +8,10 @@ from datetime import date
 
 import pytest
 
-from alpha_fixtures import NAMES, leveled_alpha
-from plumb.agents.bids import _recommend
+from alpha_fixtures import AWARD, NAMES, SCOPE, leveled_alpha, make_bid
+from plumb.agents.bids import _apply_plugs, _build_bid, _recommend
+from plumb.agents.common import Cite
+from plumb.schemas import LeveledBid, ScopeCoverage
 
 
 @pytest.fixture(scope="module")
@@ -59,5 +61,18 @@ def test_alternates_do_not_change_the_base(leveled):
 
 def test_leveling_alone_picks_lowest_unblocked_and_says_what_it_did_not_check(leveled):
     rec = _recommend(list(leveled.values()), NAMES)
-    assert rec.choice == "C"  # E levels lower than A but is qualified; compliance is not known to the leveler
+    assert rec.choice == "A"
+    assert any("C levels lower" in reason and "before the planned award" in reason for reason in rec.reasons)
     assert any("technical compliance" in r.lower() for r in rec.reasons)
+
+
+def test_partially_unverified_scope_price_is_not_used_to_price_another_bid():
+    doc, quote = make_bid("A")
+    freight = next(line for line in quote.lines if line.scope_id == "S2")
+    quote.lines.append(freight.model_copy(update={"amount": freight.amount + 1, "cite": Cite(page=1, quote=freight.cite.quote)}))
+    supplier, _ = _build_bid(doc, quote, SCOPE, {"S1"}, AWARD)
+    comparison = LeveledBid(bidder="Other", doc_id="other", coverage=[ScopeCoverage(scope_id="S2", status="SILENT")])
+    _apply_plugs([supplier, comparison], SCOPE)
+    assert comparison.plugs[0].needs_estimator
+    assert comparison.plugs[0].amount is None
+    assert supplier.line_items_sum is None

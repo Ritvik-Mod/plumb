@@ -210,9 +210,9 @@ def screens(out: Path) -> dict[str, list[Path]]:
         snap(page, "chart", "chart")
         to_heading(page, "Leveling sheet")
         snap(page, "source", "leveling")
-        page.evaluate("""() => { const h = [...document.querySelectorAll('h2,h3')].find(e => e.innerText.trim().startsWith('Leveling sheet'));
-                          let n = h; while (n && !n.querySelector('.cite')) n = n.parentElement; n.querySelectorAll('.cite')[2].click(); }""")
-        page.wait_for_timeout(2500)
+        submittal = page.locator("section").filter(has=page.get_by_role("heading", name="Submittal review: C", exact=True))
+        submittal.get_by_role("button", name=re.compile(r"^Open source, Spec p\..*, quote verified$")).first.click()
+        page.get_by_role("dialog").get_by_role("img").wait_for()
         snap(page, "source", "evidence")
         page.keyboard.press("Escape")
         page.wait_for_timeout(400)

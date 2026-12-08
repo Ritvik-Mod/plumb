@@ -15,7 +15,7 @@ from alpha_fixtures import leveling_report
 from plumb.agents.common import Cite, to_evidence
 from plumb.agents.compliance import XFinding, _judge, action_code
 from plumb.ingest import load_document
-from plumb.schemas import ComplianceReport, Document, Page, Requirement, RunMeta
+from plumb.schemas import ComplianceReport, Document, LeveledBid, Page, Requirement, RunMeta
 
 ROOT = Path(__file__).parents[1]
 SPEC = ROOT / "data/packages/alpha/spec/Section_26_23_00_Project_Alpha.pdf"
@@ -147,3 +147,22 @@ def test_a_slip_that_could_change_the_winner_goes_to_a_person():
     qs = conductor._ranking_questions(p, [p, r], bids)
     assert len(qs) == 1 and "$407,750" in qs[0] and "Ask R" in qs[0]
     assert conductor._ranking_questions(r, [r, p], bids) == []  # a slip that only makes the chosen bid cheaper changes nothing
+
+
+def test_package_review_excludes_unverified_totals_from_award(monkeypatch):
+    leveling = leveling_report()
+    bid = next(b for b in leveling.bids if b.bidder == "A")
+    bid.base_evidence.verified = False
+    monkeypatch.setattr(conductor, "level_bids", lambda *args, **kwargs: leveling)
+    result = conductor.review_package(bids=["bids.pdf"])
+    option = next(o for o in result.options if o.bidder == "A")
+    assert any("base bid total could not be verified" in issue for issue in option.blocking)
+    assert result.recommendation.choice != "A"
+    assert result.recommendation.handoff.needs_human
+
+
+def test_shared_company_prefix_cannot_assign_a_submittal_to_the_wrong_bidder():
+    one = LeveledBid(bidder="Acme Power", doc_id="a")
+    two = LeveledBid(bidder="Acme Controls", doc_id="b")
+    assert conductor._match_bidder("Acme Controls", "Acme_submittal.pdf", [one, two]) is two
+    assert conductor._match_bidder(None, "Acme_submittal.pdf", [one, two]) is None
