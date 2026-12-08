@@ -28,7 +28,7 @@ INSTRUCTIONS = """Plumb reviews construction procurement packages for a general 
 Pass local file paths (PDF, scanned PDF, XLSX, EML, DOCX) or folders.
 - review_package: the full review of one bid package (start here).
 - level_bids, check_submittal, forecast_lead_time, assess_delivery_risk: the individual specialists.
-- list_outbox / decide_draft: messages Plumb drafted. Nothing is sent unless a person approves it.
+- list_outbox / decide_draft: messages Plumb drafted. A person's approval saves a local .eml file.
 Read `handoff.needs_human` and `confidence` on every answer: when Plumb is not sure it says so and names
 the question a person must answer. Quotes with verified=false could not be found in the source document."""
 

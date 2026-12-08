@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 
 from pydantic import BaseModel, Field
@@ -32,9 +32,9 @@ def to_evidence(cite: Cite | None, doc: Document, amount: float | None = None) -
     if not (cite.quote or "").strip():
         return Evidence(doc_id=doc.doc_id, page=cite.page, quote="", verified=False, note="no quote given")
     ev = verify(Evidence(doc_id=doc.doc_id, page=cite.page, quote=cite.quote.strip()), {doc.doc_id: doc})
-    if amount is not None and ev.verified and not number_supported(amount, ev.quote):
+    if amount is not None and ev.verified and not number_supported(amount, ev.quote, tolerance=0, allow_scaled=False):
         ev.verified = False
-        ev.note = f"{amount:,.0f} does not appear in the quoted words"
+        ev.note = f"{amount:,.2f} does not appear in the quoted words"
     return ev
 
 
@@ -53,6 +53,8 @@ def signals_for(ev: Evidence | None, doc: Document | None, method: str = "llm", 
 
 
 def parse_date(value: str | date | None) -> date | None:
+    if isinstance(value, datetime):
+        return value.date()
     if value is None or isinstance(value, date):
         return value
     try:

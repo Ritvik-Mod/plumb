@@ -6,10 +6,14 @@ Plumb is a suite of specialist agents for construction procurement. Give it a bi
 the bids (PDF, scanned PDF, email or Excel), the specification, the submittals and the schedule. It
 levels the bids on a common scope, checks each submittal against the spec line by line, forecasts
 lead times and the chance of late delivery, and recommends an award with reasons an estimator can
-check. Every number links to the page and the words it came from. When Plumb is not sure, it says
-so and names the question a person has to answer.
+check. Source citations identify the page and quoted text behind document claims. When the evidence
+is incomplete, Plumb flags the issue and gives the reviewer a question to resolve.
 
 Kaya AI Grand Challenge, **Track 03: Vertical Agents (Amber sub-agents)**, Students division.
+
+![Plumb review workspace showing an award summary, leveled bid prices and arrival forecasts](docs/images/review-workspace.png)
+
+*The Alpha workspace shown with a saved offline test fixture.*
 
 ```
 RFQ + bids ───────► level_bids ─────────┐
@@ -18,7 +22,7 @@ quoted lead times ► forecast_lead_time ─┼──► review_package ──�
 schedule ─────────► assess_delivery_risk┘     (cross-checks)      drafted emails for approval
 ```
 
-## Run it in two minutes
+## Quick start
 
 You need [uv](https://docs.astral.sh/uv/getting-started/installation/) (it installs the right Python for you).
 
@@ -28,20 +32,37 @@ cd plumb
 uv sync
 ```
 
-The two sample packages ship with a recording of a real model run, so they work **without an API key**:
+Lead-time forecasts backed by the bundled references and delivery-risk simulations can run without a model.
 
 ```bash
-uv run plumb review data/packages/alpha     # full review: JSON on stdout, summary on stderr
-uv run plumb web                           # the same review in a browser: http://127.0.0.1:8000
+uv run plumb forecast '480 V switchgear' --category lv_switchgear --quoted '36-40 weeks ARO'
+uv run plumb risk data/packages/alpha/schedule/Equipment_Schedule_Alpha.xlsx --as-of 2026-12-05
 ```
 
-To review your own documents, get a free key from [Google AI Studio](https://aistudio.google.com/apikey):
+Full package reviews need a model for document extraction and scans. This checkout includes the sample documents and answer keys. Set up a [Google AI Studio key](https://aistudio.google.com/apikey) or configure another provider in `.env.example`.
 
 ```bash
 cp .env.example .env                       # then set GEMINI_API_KEY in .env
-uv run plumb doctor                        # shows the provider, model and whether the key was found
-uv run plumb review path/to/your/package   # a folder with rfq/, bids/, spec/, submittals/, schedule/
+uv run plumb doctor                        # check the provider, model and review mode
+uv run plumb review data/packages/alpha     # JSON on stdout, review summary on stderr
+uv run plumb web                           # open http://127.0.0.1:8000
 ```
+
+To review your own package with the CLI, point `plumb review` at a directory containing `bids/` and any
+available `rfq/`, `spec/`, `submittals/` and `schedule/` folders. In the web app, choose a sample or upload your
+documents. Review the award and handoff, compare bids, and open citations before approving any drafts.
+
+Use the leveling sheet to isolate one bidder, unpriced scope gaps, or unverified quotes. In submittal
+reviews, filter down to critical requirements or findings that need a person's attention. The workbook
+download includes the decision and handoff, source quotes and verification status, and the basis for
+each price adjustment. Dashboard and benchmark reviews record source file fingerprints. If a source
+changes, the dashboard keeps the saved quote visible and asks you to run a new review before verifying
+the replacement file.
+
+Offline replay requires a matching `replay/llm.sqlite` recording or responses in the local cache. The repo
+currently has no recorded model run. To open a completed CLI review in the web app, save it under the
+package name, for example `uv run plumb review data/packages/alpha --out out/reviews/alpha.json`.
+A saved review opens without a model call.
 
 Each specialist also runs on its own, for example
 `uv run plumb level data/packages/alpha/bids/* --rfq data/packages/alpha/rfq/BP-26-01_RFQ_LV_Switchgear.pdf`.
@@ -100,8 +121,8 @@ delivery simulation, and spec requirements to the qualification check.
 - **It asks when it should.** Below 0.70 confidence (0.80 for critical requirements such as ratings, conductor material and listings), or whenever the documents do not settle a
   question, the answer is handed to a person with the question to ask. When an unresolved
   arithmetic error could change which bid wins, the recommendation itself waits for a person.
-- **Nothing leaves without a person.** Clarification emails are drafted with the exact clause and
-  page, and wait for approval.
+- **Clarifications require approval.** Drafts include the applicable clause and page when available.
+  Approving a draft saves a local `.eml` file for the buyer's mail client.
 
 ## Results
 
@@ -115,9 +136,10 @@ Measured results are added here after the recorded run. Reproduce them with `uv 
 Filled in from the recorded run.
 <!-- COST:END -->
 
-Any provider works by changing one setting in `.env`: Gemini (default), Anthropic, or any
-OpenAI-compatible endpoint, which includes a model served on your own machine. Only Gemini
-Flash-Lite has been benchmarked.
+Plumb defaults to `gemini-flash-lite-latest`. `.env.example` shows how to configure Anthropic or an
+OpenAI-compatible endpoint, including a local server. When using a custom endpoint, set `PLUMB_MODEL`
+to a model it serves. Review metadata tracks live model calls, cache hits, tokens and time. Cost estimates
+use the configured list price when available. Live benchmark measurements are pending.
 
 ## Data
 
@@ -146,8 +168,8 @@ company, person, address (`.example`) and phone number (555) in the samples is f
 - Lead-time references are a public snapshot from late 2026, and thin for some categories.
 - The delivery simulation uses fixed industry ranges for review, resubmittal and shipping times,
   not a company's own history.
-- On Gemini's free tier (15 requests a minute) a full live review takes minutes. Recorded runs replay
-  in seconds.
+- Live reviews can take several minutes when rate-limited. Repeated runs can reuse matching cached model responses.
+- Overlapping model requests with the same inputs and output budget share one provider call within a Plumb process.
 - Scanned documents are read by the model. Totals are read twice, but handwriting is out of scope.
 
 ## Develop
@@ -157,6 +179,10 @@ uv run pytest                     # unit and integration tests, no key needed
 uv run plumb bench                # score live runs against the answer keys
 uv run plumb bench alpha --saved out/reviews/alpha.json   # score a saved review
 ```
+
+Benchmark coverage includes every submittal and expected finding in the answer key. The report shows
+end-to-end verdict accuracy alongside accuracy excluding abstentions, so missed documents, missing
+citations, and handoffs are visible in the scorecard.
 
 ```
 src/plumb/

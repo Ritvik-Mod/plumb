@@ -50,7 +50,8 @@ def make_bid(letter: str):
         text = "Price includes freight, startup, training, spare parts, O&M manuals, 5 year warranty and arc flash labels"
         rows.append(text)
         statements.append(XStatement(kind="inclusion", text=text, scope_ids=INCLUDES_BY_SENTENCE[letter], amount=None, direction=None, restores_rfq_requirement=False, cite=Cite(page=1, quote=text)))
-    rows += [f"Total base bid: ${total:,}", f"Lead time: {b['lead_time']}", f"Prices valid for {VALIDITY[letter]} days", f"Escalation: {b['escalation']}"]
+    rows += [f"Proposal date: {BID_DATES[letter]}", f"Total base bid: ${total:,}", f"Lead time: {b['lead_time']}",
+             f"Prices valid for {VALIDITY[letter]} days", f"Escalation: {b['escalation']}"]
     doc = Document(doc_id=f"bid_{letter.lower()}", filename=f"{letter}.pdf", path="/x", kind="pdf", sha256="0", pages=[Page(number=1, text="\n".join(rows))])
     x = XBid(
         bidder=letter, bid_date=BID_DATES[letter], base_total=total, base_total_cite=Cite(page=1, quote=f"Total base bid: ${total:,}"),

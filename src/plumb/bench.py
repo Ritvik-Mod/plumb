@@ -27,12 +27,21 @@ ROOT = Path(REPO_ROOT)
 PACKAGES = ROOT / "data" / "packages"
 CALIBRATION = Path(__file__).parent / "data" / "calibration.json"
 STAMPS = {"approved": "APPROVED", "approved as noted": "APPROVED_AS_NOTED", "revise and resubmit": "REVISE_AND_RESUBMIT",
-          "rejected": "REJECTED"}
+          "rejected": "REJECTED", "needs review": "NEEDS_REVIEW"}
 WORST_FIRST = {"DEVIATES": 3, "MISSING": 2, "NEEDS_REVIEW": 1, "COMPLIES": 0}
+STAMP_SEVERITY = {stamp: i for i, stamp in enumerate(("APPROVED", "APPROVED_AS_NOTED", "NEEDS_REVIEW", "REVISE_AND_RESUBMIT", "REJECTED"))}
+
+
+def _package_dir(package: str) -> Path:
+    root = PACKAGES.resolve()
+    path = (root / package).resolve()
+    if Path(package).name != package or path.parent != root:
+        raise ValueError("Choose a package by name from data/packages.")
+    return path
 
 
 def truth_for(package: str) -> dict:
-    d = PACKAGES / package / "truth"
+    d = _package_dir(package) / "truth"
     load = lambda p: yaml.safe_load(p.read_text()) if p.is_file() else None  # noqa: E731
     return {"bids": load(d / "bids_truth.yaml"), "compliance": load(d / "compliance_gold.yaml")}
 
@@ -196,6 +205,8 @@ def match_requirement(req: dict, gold_reqs: list[dict]) -> dict | None:
     Requirement text is verbatim from the spec on both sides, so near-identical text wins; the clause
     number is the fallback, because nested spec numbering (2.2.3.a vs 2.2.2.3.a) is easy to misread.
     """
+    if not gold_reqs:
+        return None
     text = (req.get("text") or "").lower()
     sim = lambda g: fuzz.ratio(text, g["text"].lower())  # noqa: E731  (whole-text, so a fragment cannot match a long clause)
     best = max(gold_reqs, key=sim)
@@ -217,23 +228,31 @@ def score_compliance(compliance: dict, gold: dict) -> tuple[dict, list[tuple[flo
     hits, n = Counter(), Counter()
     dev_auto, dev_flagged, miss = Counter(), Counter(), Counter()
     stamps, errors, pairs = {}, [], []
-    for name, rep in compliance.items():
+    reports = {code: [] for code in gold["submittals"]}
+    for rep in compliance.values():
         code = by_file.get(Path(rep["submittal_doc"]).name)
-        if code is None:
-            continue
+        if code is not None:
+            reports[code].append(rep)
+    for code, submitted in reports.items():
         matched: dict[str, list[dict]] = {}
-        for f in rep["findings"]:
-            g = match_requirement(f["requirement"], gold_reqs)
-            if g is None:
-                extra += 1
-            else:
-                matched.setdefault(g["id"], []).append(f)
+        if not submitted:
+            errors.append(f"{code}: no report for {gold['submittals'][code]['file']}")
+        for report in submitted:
+            for f in report["findings"]:
+                g = match_requirement(f["requirement"], gold_reqs)
+                if g is None:
+                    extra += 1
+                else:
+                    matched.setdefault(g["id"], []).append(f)
         found_ids |= set(matched)
         for g in gold_reqs:
             want = (g.get("expected") or {}).get(code)
             if not want:
                 continue
             wv = want["verdict"]
+            expected_page = want.get("page") if wv != "MISSING" else None
+            n["expected"] += 1
+            n["page"] += bool(expected_page)
             fs = matched.get(g["id"])
             if not fs:  # requirement never extracted: its verdict is a miss
                 n["verdict"] += 1
@@ -244,11 +263,15 @@ def score_compliance(compliance: dict, gold: dict) -> tuple[dict, list[tuple[flo
                 continue
             f = max(fs, key=lambda x: WORST_FIRST[x["verdict"]])
             got = f["verdict"]
-            _count(dev_flagged, got in ("DEVIATES", "NEEDS_REVIEW"), wv == "DEVIATES")
+            handoff = got == "NEEDS_REVIEW" or (f.get("handoff") or {}).get("needs_human", False)
+            n["handoff"] += handoff
+            _count(dev_flagged, got == "DEVIATES" or handoff, wv == "DEVIATES")
+            _count(dev_auto, got == "DEVIATES", wv == "DEVIATES")
+            _count(miss, got == "MISSING", wv == "MISSING")
+            ev = f.get("submittal_evidence") or {}
+            if expected_page:
+                hits["page"] += bool(ev.get("verified") and ev.get("page") == expected_page)
             if got == "NEEDS_REVIEW":
-                n["abstain"] += 1
-                if wv == "DEVIATES":
-                    dev_auto["fn"] += 1
                 continue
             n["verdict"] += 1
             ok = got == wv
@@ -256,20 +279,16 @@ def score_compliance(compliance: dict, gold: dict) -> tuple[dict, list[tuple[flo
             pairs.append((float(f.get("confidence") or 0.0), ok))
             if not ok:
                 errors.append(f"{code} {g['clause']}: {got} vs {wv}")
-            _count(dev_auto, got == "DEVIATES", wv == "DEVIATES")
-            _count(miss, got == "MISSING", wv == "MISSING")
-            ev = f.get("submittal_evidence") or {}
-            if wv != "MISSING" and want.get("page") and ev.get("page"):
-                n["page"] += 1
-                hits["page"] += ev["page"] == want["page"]
         expected = STAMPS[gold["submittals"][code]["expected_review_code"].lower()]
-        stamps[code] = {"ours": rep["action_code"], "expected": expected, "correct": rep["action_code"] == expected}
-    answered = n["verdict"]
+        actual = max((report["action_code"] for report in submitted), key=STAMP_SEVERITY.__getitem__, default=None)
+        stamps[code] = {"ours": actual, "expected": expected, "correct": actual == expected}
     return {
+        "submittal_reports_found": _rate(sum(bool(matches) for matches in reports.values()), len(reports)),
         "requirements_found": _rate(len(found_ids), len(gold_reqs)),
         "extracted_not_in_key": extra,
-        "verdict_accuracy": _rate(hits["verdict"], answered),
-        "sent_to_a_person": _rate(n["abstain"], answered + n["abstain"]),
+        "verdict_accuracy": _rate(hits["verdict"], n["verdict"]),
+        "end_to_end_verdict_accuracy": _rate(hits["verdict"], n["expected"]),
+        "sent_to_a_person": _rate(n["handoff"], n["expected"]),
         "deviations_caught_automatically": _pr(dev_auto),
         "deviations_caught_or_sent_to_a_person": _pr(dev_flagged),
         "missing_items": _pr(miss),
@@ -373,17 +392,14 @@ def run_review(package: str) -> dict:
     """Run the full review on a package, save it where the web app finds it, and return it as JSON."""
     from . import outbox as ob
     from .agents.conductor import review_package
-    from .web.app import _sources
+    from .web.app import _package_inputs, _package_snapshot, _save_review, _saved_report
 
-    pkg = PACKAGES / package
+    pkg = _package_dir(package)
+    inputs = _package_snapshot(pkg, _package_inputs(pkg))
     r = review_package(pkg)
-    r.outbox = ob.queue(r.outbox)
-    data = json.loads(r.model_dump_json())
-    data["sources"] = _sources(pkg)
-    data["package_path"] = str(pkg.relative_to(ROOT))
-    out = ROOT / "out" / "reviews"
-    out.mkdir(parents=True, exist_ok=True)
-    (out / f"{package}.json").write_text(json.dumps(data, indent=2))
+    data = _saved_report(pkg, r, inputs)
+    _save_review(package, data)
+    data["outbox"] = [draft.model_dump(mode="json") for draft in ob.queue(r.outbox)]
     return data
 
 
@@ -452,12 +468,15 @@ def to_markdown(summary: dict) -> str:
     row("Bids lapsing before award found", lambda p: _prf(p["leveling"]["validity_lapses_before_award"]))
     row("Lead times read exactly", lambda p: _frac(p["leveling"]["lead_time_weeks_exact"]))
     row("Prices invented", lambda p: str(len(p["leveling"]["invented_prices"])))
+    row("Expected submittals reviewed", lambda p: _frac(p["compliance"]["submittal_reports_found"]))
     row("Spec requirements found", lambda p: _frac(p["compliance"]["requirements_found"]))
-    row("Submittal verdicts correct (when answered)", lambda p: _frac(p["compliance"]["verdict_accuracy"]))
+    row("Submittal verdicts correct (excluding abstentions)", lambda p: _frac(p["compliance"]["verdict_accuracy"]))
+    row("Submittal verdicts correct (all expected)", lambda p: _frac(p["compliance"]["end_to_end_verdict_accuracy"]))
     row("Verdicts sent to a person", lambda p: _frac(p["compliance"]["sent_to_a_person"]))
     row("Deviations caught automatically", lambda p: _prf(p["compliance"]["deviations_caught_automatically"]))
     row("Deviations caught or sent to a person", lambda p: _prf(p["compliance"]["deviations_caught_or_sent_to_a_person"]))
     row("Review stamps correct", lambda p: _frac(p["compliance"]["review_stamp_correct"]))
+    row("Verified submittal citations on expected pages", lambda p: _frac(p["compliance"]["evidence_page_exact"]))
     row("Citations verified on the page", lambda p: _frac(p["trust"]["citations_verified"]))
     row("Answers without a verified source or handoff", lambda p: str(len(p["trust"]["unsupported_answers"])))
     row("Calibration error (ECE, lower is better)", lambda p: "n/a" if p["calibration"]["ece"] is None else f"{p['calibration']['ece']:.3f} (n={p['calibration']['n']})")

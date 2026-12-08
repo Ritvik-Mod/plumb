@@ -10,7 +10,7 @@ from typing import TypeVar
 
 from pydantic import BaseModel, ValidationError
 
-from ..config import Settings
+from ..config import OPENAI_COMPAT_PROVIDERS, Settings
 from .core import LLMError, Usage
 
 T = TypeVar("T", bound=BaseModel)
@@ -47,6 +47,18 @@ def _extract_json(text: str) -> str:
     return text[start:]
 
 
+def _provider_failure(provider: str, status: int | None) -> LLMError:
+    if status in (401, 403):
+        return LLMError(f"{provider} access was denied (HTTP {status}). Check the configured key and model access.")
+    if status == 404:
+        return LLMError(f"{provider} could not find the configured model or endpoint (HTTP 404). Check PLUMB_MODEL and the endpoint URL.")
+    if status == 429:
+        return LLMError(f"{provider} rate limit or quota was reached (HTTP 429). Try again later or check your quota.")
+    if status is None:
+        return LLMError(f"Could not reach {provider}. Check the connection and configured endpoint.")
+    return LLMError(f"{provider} rejected the model request (HTTP {status}). Check the model and provider settings.")
+
+
 class GeminiProvider:
     """Google Gemini via the google-genai SDK (works on the free AI Studio tier)."""
 
@@ -70,7 +82,7 @@ class GeminiProvider:
             common["temperature"] = temp
         cfg = types.GenerateContentConfig(response_json_schema=gemini_schema(schema.model_json_schema()), **common)
         last: Exception | None = None
-        for attempt, wait in enumerate((0,) + _RETRY_WAITS):
+        for wait in (0,) + _RETRY_WAITS:
             if wait:
                 time.sleep(wait)
             try:
@@ -89,7 +101,7 @@ class GeminiProvider:
                     ) from e
                 if getattr(e, "code", None) in (429, 500, 502, 503, 504):
                     continue
-                raise LLMError(f"Gemini error: {e}") from e
+                raise _provider_failure("Gemini", e.code) from e
             um = resp.usage_metadata
             usage = Usage(
                 input_tokens=(um.prompt_token_count or 0) if um else 0,
@@ -104,7 +116,9 @@ class GeminiProvider:
             except ValidationError as e:
                 last = e
                 continue
-        raise LLMError(f"Gemini call failed after retries: {last}")
+        if isinstance(last, errors.APIError):
+            raise _provider_failure("Gemini", last.code) from last
+        raise LLMError("Gemini did not return a valid structured response after retries.") from last
 
 
 class AnthropicProvider:
@@ -115,7 +129,7 @@ class AnthropicProvider:
 
         self.s = s
         self.anthropic = anthropic
-        self.client = anthropic.Anthropic()  # ANTHROPIC_API_KEY or an `ant auth login` profile
+        self.client = anthropic.Anthropic(api_key=s.api_key())
 
     def generate_json(self, *, system, prompt, schema: type[T], images, max_tokens) -> tuple[T, Usage]:
         content: list[dict] = [
@@ -131,10 +145,9 @@ class AnthropicProvider:
             output_format=schema,
         )
         try:
-            # Server-side fallback keeps the run going if a request is declined by a safety classifier.
-            resp = self.client.beta.messages.parse(betas=["server-side-fallback-2026-07-01"], fallbacks="default", **kwargs)
-        except (TypeError, self.anthropic.BadRequestError):
             resp = self.client.messages.parse(**kwargs)
+        except self.anthropic.APIError as e:
+            raise _provider_failure("Anthropic", getattr(e, "status_code", None)) from e
         if resp.stop_reason == "refusal":
             raise LLMError("The model declined this request.")
         u = resp.usage
@@ -154,6 +167,7 @@ class OpenAICompatProvider:
         import openai
 
         self.s = s
+        self.openai = openai
         self.client = openai.OpenAI(base_url=s.openai_base_url, api_key=s.api_key() or "not-needed")
 
     def generate_json(self, *, system, prompt, schema: type[T], images, max_tokens) -> tuple[T, Usage]:
@@ -164,13 +178,18 @@ class OpenAICompatProvider:
         messages = [{"role": "system", "content": sys}, {"role": "user", "content": user if images else prompt}]
         usage = Usage()
         last: Exception | None = None
-        for attempt in range(3):
-            resp = self.client.chat.completions.create(
-                model=self.s.model, messages=messages, response_format={"type": "json_object"}, temperature=0, max_tokens=max_tokens
-            )
+        for _ in range(3):
+            try:
+                resp = self.client.chat.completions.create(
+                    model=self.s.model, messages=messages, response_format={"type": "json_object"}, temperature=0, max_tokens=max_tokens
+                )
+            except self.openai.APIError as e:
+                raise _provider_failure("OpenAI-compatible endpoint", getattr(e, "status_code", None)) from e
             if resp.usage:
                 usage.input_tokens += resp.usage.prompt_tokens or 0
                 usage.output_tokens += resp.usage.completion_tokens or 0
+            if not resp.choices:
+                raise LLMError("The OpenAI-compatible endpoint returned no completion.")
             text = resp.choices[0].message.content or ""
             try:
                 return schema.model_validate_json(_extract_json(text)), usage
@@ -180,7 +199,7 @@ class OpenAICompatProvider:
                     {"role": "assistant", "content": text},
                     {"role": "user", "content": f"That JSON did not validate: {e}. Return the corrected JSON object only."},
                 ]
-        raise LLMError(f"Model output did not match the schema: {last}")
+        raise LLMError("The OpenAI-compatible endpoint did not return a valid structured response after retries.") from last
 
 
 def make_provider(s: Settings):
@@ -188,6 +207,6 @@ def make_provider(s: Settings):
         return GeminiProvider(s)
     if s.provider == "anthropic":
         return AnthropicProvider(s)
-    if s.provider in ("openai", "openai-compatible", "ollama", "groq", "local"):
+    if s.provider in OPENAI_COMPAT_PROVIDERS:
         return OpenAICompatProvider(s)
     raise LLMError(f"Unknown provider '{s.provider}'. Use gemini, anthropic or openai.")
