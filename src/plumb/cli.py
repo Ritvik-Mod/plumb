@@ -201,5 +201,16 @@ def serve(http: bool = typer.Option(False, help="Serve over streamable HTTP inst
     main(http=http, port=port)
 
 
+def main() -> None:
+    """Entry point: model and input problems end with one clear line, not a traceback."""
+    from .llm.core import LLMError
+
+    try:
+        app()
+    except (LLMError, ValueError, FileNotFoundError) as e:
+        err.print(f"[red]{type(e).__name__}:[/red] {e}")
+        raise SystemExit(2)
+
+
 if __name__ == "__main__":
-    app()
+    main()
