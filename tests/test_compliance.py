@@ -44,3 +44,28 @@ def test_a_negated_standard_is_never_confirmed_by_the_text_rule():
     req = rating_requirement().model_copy(update={"kind": "standard", "value": "UL 1558", "text": "Equipment shall be listed to UL 1558."})
     result, _, _ = compliance._rule_verdict(req, "UL 1558", "Model X is not listed to UL 1558.")
     assert result == "NEEDS_REVIEW"
+
+
+def test_missing_model_output_cannot_be_treated_as_a_reviewed_submittal():
+    doc = Document(doc_id="sub", filename="sub.txt", path="sub.txt", kind="text", sha256="0", pages=[])
+    finding = compliance._judge(rating_requirement(), None, doc, None)
+    assert finding.verdict == "NEEDS_REVIEW"
+    assert finding.handoff.needs_human
+
+
+def test_conflicting_findings_for_one_requirement_force_review(tmp_path, monkeypatch):
+    spec, submittal = tmp_path / "spec.txt", tmp_path / "submittal.txt"
+    spec.write_text(rating_requirement().text)
+    deficient, compliant = "Rating of standard breaker: 50 kA.", "Rating of optional breaker: 65 kA."
+    submittal.write_text(f"{deficient}\n{compliant}")
+    readings = [
+        compliance.XFinding(req_id="R01", status="deviates", offered="50 kA", cite=Cite(page=1, quote=deficient), reason="Standard."),
+        compliance.XFinding(req_id=" r01 ", status="meets", offered="65 kA", cite=Cite(page=1, quote=compliant), reason="Optional."),
+    ]
+    monkeypatch.setattr(compliance, "_read_submittal", lambda *a, **kw: compliance.XFindings(vendor="Acme", findings=readings))
+
+    result = compliance.check_submittal(spec, submittal, requirements=[rating_requirement()], second_read=False)
+
+    assert result.findings[0].verdict == "NEEDS_REVIEW"
+    assert result.action_code == "NEEDS_REVIEW"
+    assert result.handoff.needs_human

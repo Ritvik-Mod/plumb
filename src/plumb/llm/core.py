@@ -14,16 +14,18 @@ import json
 import sqlite3
 import threading
 import time
+from concurrent.futures import Future
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from typing import Iterator, TypeVar
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ValidationError
 
 from ..config import OPENAI_COMPAT_PROVIDERS, Settings, price_for, settings
 from ..schemas import RunMeta
 
 T = TypeVar("T", bound=BaseModel)
+DEFAULT_MAX_TOKENS = 16000
 
 
 class LLMError(RuntimeError):
@@ -157,13 +159,16 @@ class Cache:
 class LLM:
     def __init__(self, s: Settings | None = None):
         self.s = s or settings()
-        self.cache = Cache(self.s.cache_dir / "llm.sqlite")
+        local = self.s.cache_dir / "llm.sqlite"
+        self.cache = Cache(local, readonly=self.s.offline) if not self.s.offline or local.is_file() else None
         replay = self.s.replay_dir / "llm.sqlite"
         self.replay = Cache(replay, readonly=True) if replay.is_file() else None
         self._provider = None
         self._provider_lock = threading.Lock()
         self._last_call = 0.0
         self._lock = threading.Lock()
+        self._requests_lock = threading.Lock()
+        self._in_flight: dict[str, Future[str]] = {}
         self.stats = {"calls": 0, "cache_hits": 0}  # running totals, for progress displays
 
     @property
@@ -193,6 +198,24 @@ class LLM:
             h.update(b"\x00")
         return h.hexdigest()
 
+    def _cached(self, key: str, schema: type[T]) -> T | None:
+        for cache in (self.cache, self.replay):
+            if cache is None:
+                continue
+            hit = cache.get(key)
+            if hit is None:
+                continue
+            try:
+                return schema.model_validate_json(hit)
+            except ValidationError:
+                warn("A recorded model response was invalid and was skipped.")
+        return None
+
+    def _record_hit(self) -> None:
+        with self._requests_lock:
+            self.stats["cache_hits"] += 1
+        _record(None, self.s.model, cached=True)
+
     def json(
         self,
         *,
@@ -201,7 +224,7 @@ class LLM:
         schema: type[T],
         images: list[bytes] | None = None,
         image_ids: list[str] | None = None,
-        max_tokens: int = 16000,
+        max_tokens: int = DEFAULT_MAX_TOKENS,
         task: str = "",
     ) -> T:
         """`image_ids` name each image by its source (file hash, page, scale). The cache is keyed on those
@@ -214,27 +237,55 @@ class LLM:
             key = self._key(key, "endpoint", self.s.openai_base_url.rstrip("/"))
         if self.s.provider == "gemini" and self.s.temperature is not None:
             key = self._key(key, "temperature", str(self.s.temperature))
-        hit = self.cache.get(key)
-        if hit is None and self.replay is not None:
-            hit = self.replay.get(key)
+        if max_tokens <= 0:
+            raise ValueError("The model output token budget must be positive.")
+        if max_tokens != DEFAULT_MAX_TOKENS:
+            key = self._key(key, "max_tokens", str(max_tokens))
+
+        with self._requests_lock:
+            existing = self._in_flight.get(key)
+            hit = self._cached(key, schema) if existing is None else None
+            pending = Future() if existing is None and hit is None else None
+            if pending is not None:
+                self._in_flight[key] = pending
+
         if hit is not None:
-            self.stats["cache_hits"] += 1
-            _record(None, self.s.model, cached=True)
-            return schema.model_validate_json(hit)
-        if not self.s.live_available:
-            why = "offline mode is enabled" if self.s.offline else "no API key or local model endpoint is configured"
-            raise OfflineCacheMiss(
-                f"No recorded response for '{task or schema.__name__}' and {why}. "
-                "Add a provider key to .env or configure a local model, then check `plumb doctor`. "
-                "To replay a recording, use the matching provider, model and input files."
-            )
-        provider = self._get_provider()
-        self._throttle()
-        obj, usage = provider.generate_json(system=system, prompt=prompt, schema=schema, images=images, max_tokens=max_tokens)
-        _record(usage, self.s.model, cached=False)
-        self.stats["calls"] += 1
-        self.cache.put(key, obj.model_dump_json(), self.s.model)
-        return obj
+            self._record_hit()
+            return hit
+        if existing is not None:
+            obj = schema.model_validate_json(existing.result())
+            self._record_hit()
+            return obj
+
+        assert pending is not None
+        try:
+            if not self.s.live_available:
+                why = "offline mode is enabled" if self.s.offline else "no API key or local model endpoint is configured"
+                raise OfflineCacheMiss(
+                    f"No recorded response for '{task or schema.__name__}' and {why}. "
+                    "Add a provider key to .env or configure a local model, then check `plumb doctor`. "
+                    "To replay a recording, use the matching provider, model and input files."
+                )
+            provider = self._get_provider()
+            self._throttle()
+            obj, usage = provider.generate_json(system=system, prompt=prompt, schema=schema, images=images, max_tokens=max_tokens)
+            _record(usage, self.s.model, cached=False)
+            with self._requests_lock:
+                self.stats["calls"] += 1
+            serialized = obj.model_dump_json()
+            if self.cache is not None:
+                try:
+                    self.cache.put(key, serialized, self.s.model)
+                except (OSError, sqlite3.Error):
+                    warn("The model response could not be saved to the local cache.")
+            pending.set_result(serialized)
+            return obj
+        except BaseException as exc:
+            pending.set_exception(exc)
+            raise
+        finally:
+            with self._requests_lock:
+                del self._in_flight[key]
 
     def transcribe(self, image: bytes, hint: str = "", image_id: str | None = None) -> str:
         """Verbatim OCR of a page image (used for scanned PDFs and photos)."""

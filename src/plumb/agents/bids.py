@@ -12,6 +12,8 @@ from __future__ import annotations
 
 import re
 import statistics
+from calendar import month_abbr, month_name
+from collections import Counter
 from datetime import date, timedelta
 from typing import Literal, Optional
 
@@ -162,6 +164,20 @@ def _norm_sid(sid: str | None, valid: dict[str, str]) -> str | None:
     return None
 
 
+def _date_printed(day: date, text: str) -> bool:
+    """Match printed dates without assuming the order of two ambiguous numeric fields."""
+    year, month, number = day.year, day.month, day.day
+    separator = r"[-/.]"
+    m, d = rf"0?{month}", rf"0?{number}"
+    name = rf"(?:{month_name[month]}|{month_abbr[month]}\.?)"
+    ordinal = rf"{d}(?:st|nd|rd|th)?"
+    forms = [rf"{year}{separator}{m}{separator}{d}", rf"{ordinal}[\s-]+{name}[\s,-]+{year}",
+             rf"{name}[\s-]+{ordinal}[\s,-]+{year}"]
+    if number > 12 or number == month:
+        forms += [rf"{d}{separator}{m}{separator}{year}", rf"{m}{separator}{d}{separator}{year}"]
+    return bool(re.search(rf"(?<!\d)(?:{'|'.join(forms)})(?!\d)", text, re.IGNORECASE))
+
+
 def _read_rfq(doc: Document) -> tuple[list[ScopeItem], set[str], list[str], list[str], date | None, str | None]:
     x = get_llm().json(system=SYSTEM_RFQ, prompt=f"{as_prompt(doc)}\n\nList the scope checklist.", schema=XRfq, task="rfq")
     scope, main = [], set()
@@ -174,7 +190,10 @@ def _read_rfq(doc: Document) -> tuple[list[ScopeItem], set[str], list[str], list
         main.add(scope[0].scope_id)
     by_others = [n.text for n in x.by_others]
     award_ev = to_evidence(x.award_cite, doc)
-    award = parse_date(x.award_date) if award_ev and award_ev.verified else None
+    award = parse_date(x.award_date)
+    if award and (not award_ev or not award_ev.verified or not _date_printed(award, award_ev.quote)):
+        warn("The proposed award date could not be confirmed in the cited RFQ text.")
+        award = None
     return scope, main, by_others, x.key_requirements, award, x.package_name
 
 
@@ -215,12 +234,38 @@ def _confirm_on_image(doc: Document, page: int, value: float, what: str) -> bool
 # --------------------------------------------------------------------------- leveling (deterministic)
 
 _NOT_FIRM = re.compile(r"not firm|subject to|surcharge|escalat|adjust|index|at time of (release|shipment)", re.I)
+_VALIDITY_TERM = re.compile(r"\b(?:valid\w*|expires?|firm|hold)\b", re.I)
+UNVERIFIED_VALIDITY = "Bid validity could not be verified."
+DUPLICATE_BIDS = "Multiple bids from the same bidder need reconciliation."
+_OTHER_VALIDITY_ANCHOR = re.compile(
+    r"\b(?:from|after|following)\s+(?:the\s+)?(?:bid (?:due|closing|submission)|(?:planned\s+)?award|(?:purchase\s+)?order|submission|receipt)\b", re.I
+)
+
+
+def _validity_expiry(doc: Document, x: XBid, bid_date: date | None) -> date | None:
+    evidence = to_evidence(x.validity_cite, doc)
+    if not evidence or not evidence.verified or not _VALIDITY_TERM.search(evidence.quote):
+        return None
+    explicit = parse_date(x.validity_until)
+    if explicit and not _date_printed(explicit, evidence.quote):
+        explicit = None
+    days = x.validity_days
+    derived = None
+    if bid_date and days is not None and 0 <= days <= (date.max - bid_date).days:
+        if re.search(rf"(?<![\d.-])(?:\({days}\)|{days})\s*-?\s*days?\b", evidence.quote, re.I) and not _OTHER_VALIDITY_ANCHOR.search(evidence.quote):
+            derived = bid_date + timedelta(days=days)
+    if explicit and derived and explicit != derived:
+        return None
+    return explicit or derived
 
 
 def _build_bid(doc: Document, x: XBid, scope: list[ScopeItem], main: set[str], award: date | None,
                today: date | None = None) -> tuple[LeveledBid, list]:
     valid = {re.sub(r"[^a-z0-9]", "", s.scope_id.lower()): s.scope_id for s in scope}
-    lb = LeveledBid(bidder=(x.bidder or doc.filename).strip(), doc_id=doc.doc_id, bid_date=parse_date(x.bid_date))
+    bid_date = parse_date(x.bid_date)
+    if bid_date and not any(_date_printed(bid_date, p.text) for p in doc.pages):
+        bid_date = None
+    lb = LeveledBid(bidder=x.bidder.strip() or doc.filename, doc_id=doc.doc_id, bid_date=bid_date)
     email = (x.contact_email or "").strip()
     if email and any(email.lower() in p.text.lower() for p in doc.pages):  # never an address the bid does not show
         lb.contact = email
@@ -327,14 +372,12 @@ def _build_bid(doc: Document, x: XBid, scope: list[ScopeItem], main: set[str], a
     else:
         lb.clarifications.append("Please state your lead time in weeks and whether it runs from order or from submittal approval.")
 
-    expires = parse_date(x.validity_until)
-    val_ev = to_evidence(x.validity_cite, doc, amount=x.validity_days if expires is None else None)
-    if expires is None and x.validity_days is not None and lb.bid_date and val_ev and val_ev.verified:
-        if 0 <= x.validity_days <= (date.max - lb.bid_date).days:
-            expires = lb.bid_date + timedelta(days=x.validity_days)
-    if expires is None or val_ev is None or not val_ev.verified:
+    expires = _validity_expiry(doc, x, lb.bid_date)
+    if expires is None:
         lb.clarifications.append("Until what date will you hold the quoted base bid price?")
-    if val_ev and val_ev.verified and expires:
+        if x.validity_until or x.validity_days is not None:
+            lb.risk_flags.append(UNVERIFIED_VALIDITY)
+    else:
         lb.validity_expires = expires
         today = today or settings().today
         if expires < today:
@@ -356,18 +399,35 @@ def _build_bid(doc: Document, x: XBid, scope: list[ScopeItem], main: set[str], a
 def _apply_plugs(bids: list[LeveledBid], scope: list[ScopeItem]) -> None:
     """Price each gap from what the other bidders actually quoted for the same item."""
     names = {s.scope_id: s.name for s in scope}
+    bidder_counts = Counter(normalize(b.bidder) for b in bids)
+    donors = [b for b in bids if bidder_counts[normalize(b.bidder)] == 1]
     for b in bids:
+        if bidder_counts[normalize(b.bidder)] > 1:
+            b.risk_flags.append(DUPLICATE_BIDS)
+            b.clarifications.append("Which quote should be used for your bid evaluation?")
+        restorations = [st for st in b.statements if st.kind in ("qualification", "alternate")
+                        and st.brings_to_spec and st.amount and st.amount > 0 and st.evidence.verified]
+        gaps = {cov.scope_id for cov in b.coverage if cov.status in ("EXCLUDED", "SILENT")}
         for cov in b.coverage:
-            if cov.status not in ("EXCLUDED", "SILENT"):
+            if cov.scope_id not in gaps:
                 continue
-            own_add = next((st for st in b.statements if st.scope_ids == [cov.scope_id] and st.kind == "exclusion"
-                            and st.amount and st.amount > 0 and st.evidence.verified), None)
-            if own_add:
-                b.plugs.append(Plug(scope_id=cov.scope_id, amount=own_add.amount, basis=f"{b.bidder}'s own add price for {names[cov.scope_id]}"))
+            if any(cov.scope_id in st.scope_ids and len(st.scope_ids) > 1 for st in restorations):
+                b.plugs.append(Plug(scope_id=cov.scope_id, amount=None,
+                                    basis="Confirm the scope covered by the bidder's lump-sum adjustment", needs_estimator=True))
+                continue
+            own_amounts = {st.amount for st in b.statements if st.scope_ids == [cov.scope_id] and st.kind == "exclusion"
+                           and st.amount and st.amount > 0 and st.evidence.verified}
+            own_amounts.update(st.amount for st in restorations if st.scope_ids == [cov.scope_id])
+            if len(own_amounts) > 1:
+                b.plugs.append(Plug(scope_id=cov.scope_id, amount=None,
+                                    basis="More than one verified price is quoted for this adjustment", needs_estimator=True))
+                continue
+            if own_amounts:
+                b.plugs.append(Plug(scope_id=cov.scope_id, amount=own_amounts.pop(), basis=f"{b.bidder}'s own add price for {names[cov.scope_id]}"))
                 continue
             others = [
                 (o.bidder, c.price)
-                for o in bids if o is not b
+                for o in donors if o is not b
                 for c in o.coverage
                 if c.scope_id == cov.scope_id and c.status == "INCLUDED" and not c.note and c.price and c.price > 0 and c.evidence and c.evidence.verified
             ]
@@ -377,8 +437,8 @@ def _apply_plugs(bids: list[LeveledBid], scope: list[ScopeItem]) -> None:
                 b.plugs.append(Plug(scope_id=cov.scope_id, amount=amt, basis=f"median of {len(others)} other bids ({listed})"))
             else:
                 b.plugs.append(Plug(scope_id=cov.scope_id, amount=None, basis="no other bidder priced this item", needs_estimator=True))
-        for st in b.statements:  # priced adds the bid itself says bring it back to the RFQ
-            if st.kind in ("qualification", "alternate") and st.brings_to_spec and st.amount and st.amount > 0 and st.evidence.verified:
+        for st in restorations:
+            if gaps.isdisjoint(st.scope_ids):
                 b.plugs.append(Plug(scope_id=(st.scope_ids or ["ADJ"])[0], amount=st.amount, basis=f"bidder's own price to meet the RFQ: {st.text}"))
 
 
@@ -396,6 +456,14 @@ def _finish(b: LeveledBid, sigs: list, names: dict[str, str]) -> None:
     elif b.base_evidence is None or not b.base_evidence.verified:
         b.handoff = decide_handoff(min(b.confidence, 0.4), reason="The stated total could not be matched to the document.",
                                    question=f"Please confirm {b.bidder}'s base bid total from the original document.")
+    elif DUPLICATE_BIDS in b.risk_flags:
+        b.confidence = min(b.confidence, 0.6)
+        b.handoff = decide_handoff(b.confidence, verdict="NEEDS_REVIEW", reason=DUPLICATE_BIDS,
+                                   question=f"Which of {b.bidder}'s quotes should be evaluated?")
+    elif UNVERIFIED_VALIDITY in b.risk_flags:
+        b.confidence = min(b.confidence, 0.6)
+        b.handoff = decide_handoff(b.confidence, verdict="NEEDS_REVIEW", reason=UNVERIFIED_VALIDITY,
+                                   question=f"Until what date will {b.bidder} hold the quoted price?")
     else:
         b.handoff = decide_handoff(b.confidence, reason="Some of this bid's evidence is weak (scanned page or unmatched quote).",
                                    question=f"Please spot-check {b.bidder}'s coverage against the original bid.")
@@ -407,6 +475,8 @@ def price_blockers(bid: LeveledBid) -> list[str]:
         reasons.append("The leveled total is incomplete because a scope item has no price basis.")
     if bid.base_evidence is None or not bid.base_evidence.verified:
         reasons.append("The stated base bid total could not be verified.")
+    if DUPLICATE_BIDS in bid.risk_flags:
+        reasons.append(DUPLICATE_BIDS)
     return reasons
 
 
@@ -446,7 +516,8 @@ def _recommend(bids: list[LeveledBid], names: dict[str, str]) -> Recommendation:
         conf = min(conf, 0.65)
     reasons.append("Leveling compares price and scope only. Check technical compliance and delivery dates (review_package) before award.")
     return Recommendation(choice=choice.bidder, reasons=reasons, confidence=round(conf, 3),
-                          handoff=decide_handoff(conf, reason="Close or uncertain comparison.", question=f"Confirm {choice.bidder} as the apparent low bidder."))
+                          handoff=choice.handoff if choice.handoff.needs_human else
+                          decide_handoff(conf, reason="Close or uncertain comparison.", question=f"Confirm {choice.bidder} as the apparent low bidder."))
 
 
 # --------------------------------------------------------------------------- entry point

@@ -24,6 +24,8 @@ def test_lead_time_parsing():
     assert parse_weeks("30 to 32 wks") == (30, 32)
     assert parse_weeks("42 weeks ARO") == (42, 42)
     assert parse_weeks("9–10 months") == (39.1, 43.4)
+    assert parse_weeks("14 calendar days to 4 weeks") == (2, 4)
+    assert parse_weeks("10 business days") == (2, 2)
     assert parse_weeks("to be confirmed") is None
 
 

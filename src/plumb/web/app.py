@@ -6,6 +6,7 @@ and out/uploads/. Approving a draft saves an .eml file for the buyer's email cli
 
 from __future__ import annotations
 
+import hashlib
 import io
 import json
 import re
@@ -32,7 +33,7 @@ from ..agents.common import SUPPORTED
 from ..config import REPO_ROOT, settings
 from ..ingest import PDF_MIN_TEXT, document_ids, load_document, pdf_page_image, transcribe_pdf_page
 from ..llm import LLM, LLMError, OfflineCacheMiss, metered
-from ..schemas import OutboxDraft
+from ..schemas import OutboxDraft, PackageReview
 from ..trust import normalize, numbers_in
 
 ROOT = Path(REPO_ROOT)
@@ -109,6 +110,11 @@ def index():
     return FileResponse(STATIC / "index.html")
 
 
+@app.get("/assets/switchgear.webp", include_in_schema=False)
+def switchgear_image():
+    return FileResponse(STATIC / "switchgear.webp", media_type="image/webp", headers={"Cache-Control": "public, max-age=86400"})
+
+
 @app.get("/api/packages")
 def packages():
     out = []
@@ -128,9 +134,10 @@ def packages():
     return out
 
 
-def _sources(package_dir: Path) -> dict[str, str]:
+def _sources(package_dir: Path, found: dict[str, list[Path]] | None = None) -> dict[str, str]:
     """doc_id -> file path, so the UI can open the document behind any citation."""
-    found = _package_inputs(package_dir.resolve())
+    if found is None:
+        found = _package_inputs(package_dir.resolve())
     groups = [found["bids"], found["rfq"][:1], found["spec"][:1]]
     groups.extend([file] for file in found["submittals"])
     candidates: dict[str, set[str]] = {}
@@ -138,6 +145,41 @@ def _sources(package_dir: Path) -> dict[str, str]:
         for file, doc_id in zip(files, document_ids(files), strict=True):
             candidates.setdefault(doc_id, set()).add(_rel(file))
     return {doc_id: paths.pop() for doc_id, paths in candidates.items() if len(paths) == 1}
+
+
+@lru_cache(maxsize=512)
+def _source_digest(path: Path, version: tuple[int, ...]) -> str:
+    with path.open("rb") as stream:
+        digest = hashlib.file_digest(stream, "sha256").hexdigest()
+    if _file_version(path) != version:
+        raise ValueError("A source file changed while Plumb was reading it. Try again once the files are ready.")
+    return digest
+
+
+def _file_version(path: Path) -> tuple[int, ...]:
+    stat = path.stat()
+    return stat.st_dev, stat.st_ino, stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns
+
+
+def _package_snapshot(pkg: Path, found: dict[str, list[Path]]) -> dict[str, str]:
+    paths = {path.resolve() for files in found.values() for path in files}
+    config = pkg / "package.yaml"
+    if config.is_file():
+        paths.add(config.resolve())
+    return {_rel(path): _source_digest(path, _file_version(path)) for path in paths}
+
+
+def _saved_report(pkg: Path, report: PackageReview, expected_inputs: dict[str, str]) -> dict:
+    try:
+        found = _package_inputs(pkg)
+        current_inputs = _package_snapshot(pkg, found)
+    except (HTTPException, OSError) as exc:
+        raise ValueError("Package documents became unavailable during the review. Check the files and try again.") from exc
+    if current_inputs != expected_inputs:
+        raise ValueError("Package documents changed during the review. Run it again with the updated files.")
+    sources = _sources(pkg, found)
+    return {**report.model_dump(mode="json"), "sources": sources, "package_path": _rel(pkg), "review_id": _review_id(pkg),
+            "source_hashes": {doc_id: current_inputs[path] for doc_id, path in sources.items()}}
 
 
 class ReviewRequest(BaseModel):
@@ -175,16 +217,14 @@ def start_review(req: ReviewRequest):
         from ..agents.conductor import review_package
 
         try:
+            inputs = _package_snapshot(pkg, _package_inputs(pkg))
             with metered("web_review") as meter:
                 with JOBS_LOCK:
                     record["meter"] = meter
                 r = review_package(pkg, need_by=req.need_by, award_date=req.award_date, as_of=req.as_of)
-            r.outbox = ob.queue(r.outbox)
-            data = r.model_dump(mode="json")
-            data["sources"] = _sources(pkg)
-            data["package_path"] = _rel(pkg)
-            data["review_id"] = review_id
+            data = _saved_report(pkg, r, inputs)
             _save_review(review_id, data)
+            data["outbox"] = [draft.model_dump(mode="json") for draft in ob.queue(r.outbox)]
         except (LLMError, ValueError) as e:
             error = str(e)
             try:
@@ -233,27 +273,31 @@ def reviews():
 @app.get("/api/reviews/{name}")
 def review(name: str):
     data = _load_review(name)
-    if not data.get("sources"):
-        package_path = data.get("package_path")
-        if isinstance(package_path, str):
-            candidate = ROOT / package_path
-        elif name.startswith("upload-"):
-            candidate = UPLOADS / name.removeprefix("upload-")
-        else:
-            candidate = DATA / "packages" / name
-        try:
-            if candidate.is_dir() and not candidate.is_symlink() and candidate.resolve().parent in {
-                (DATA / "packages").resolve(), UPLOADS.resolve(),
-            }:
-                data["sources"] = _sources(candidate)
-                data["package_path"] = _rel(candidate)
-        except (HTTPException, OSError, RuntimeError, ValueError):
-            pass  # The saved review is still available if its source folder has changed.
     # Register the review's drafts (idempotent) and show each one's current status, so a draft
     # approved since the review ran is shown as sent, and the Approve button always finds its draft.
     drafts = ob.queue([OutboxDraft(**d) for d in data.get("outbox", [])])
     data["outbox"] = [d.model_dump(mode="json") for d in drafts]
     return JSONResponse(data)
+
+
+def _restore_source_paths(data: dict, name: str) -> None:
+    if data.get("sources"):
+        return
+    package_path = data.get("package_path")
+    if isinstance(package_path, str):
+        candidate = ROOT / package_path
+    elif name.startswith("upload-"):
+        candidate = UPLOADS / name.removeprefix("upload-")
+    else:
+        candidate = DATA / "packages" / name
+    try:
+        if candidate.is_dir() and not candidate.is_symlink() and candidate.resolve().parent in {
+            (DATA / "packages").resolve(), UPLOADS.resolve(),
+        }:
+            data["sources"] = _sources(candidate)
+            data["package_path"] = _rel(candidate)
+    except (HTTPException, OSError, RuntimeError, ValueError):
+        pass  # The saved review is still available if its source folder has changed.
 
 
 def _load_review(name: str) -> dict:
@@ -269,6 +313,7 @@ def _load_review(name: str) -> dict:
     except (OSError, ValueError) as e:
         raise HTTPException(422, "Could not read the saved review. Run the review again to replace it.") from e
     data["review_id"] = name
+    _restore_source_paths(data, name)
     return data
 
 
@@ -324,40 +369,60 @@ def _upload_name(filename: str) -> str:
 
 
 @lru_cache(maxsize=2)
-def _read_only_model(provider: str, model: str, cache_dir: Path, replay_dir: Path) -> LLM:
-    # Include cache identity in the key so a changed model or replay directory is picked up.
+def _read_only_model(provider: str, model: str, cache_dir: Path, replay_dir: Path,
+                     identities: tuple) -> LLM:
     return LLM(replace(settings(), provider=provider, model=model, cache_dir=cache_dir, replay_dir=replay_dir, offline=True))
 
 
+def _source_reader() -> LLM:
+    s = settings()
+    identities = []
+    for directory in (s.cache_dir, s.replay_dir):
+        try:
+            info = (directory / "llm.sqlite").stat()
+        except FileNotFoundError:
+            identities.append(None)
+        else:
+            identities.append((info.st_dev, info.st_ino))
+    return _read_only_model(s.provider, s.model, s.cache_dir, s.replay_dir, tuple(identities))
+
+
+def _check_source(path: Path, sha256: str | None) -> tuple[int, ...]:
+    try:
+        version = _file_version(path)
+        if sha256 is None or _source_digest(path, version) == sha256.lower():
+            return version
+    except (OSError, ValueError) as exc:
+        if sha256 is None:
+            raise HTTPException(404, "Source document is unavailable.") from exc
+    raise HTTPException(409, "The source file has changed since this review. Run a new review to verify its current contents.")
+
+
 @lru_cache(maxsize=32)
-def _doc(path: Path, mtime_ns: int, size: int):
+def _doc(path: Path, version: tuple[int, ...]):
     return load_document(path)
 
 
-def _source_page(path: Path, page: int):
+def _source_page(path: Path, page: int, version: tuple[int, ...]):
     if path.suffix.lower() in IMAGE_SUFFIXES:
         if page != 1:
             raise HTTPException(404, "Page not found in this document.")
-        s = settings()
-        doc = load_document(path, _read_only_model(s.provider, s.model, s.cache_dir, s.replay_dir))
+        doc = load_document(path, _source_reader())
     else:
-        st = path.stat()
-        doc = _doc(path, st.st_mtime_ns, st.st_size)
+        doc = _doc(path, version)
     pg = next((pg for pg in doc.pages if pg.number == page), None)
     if pg is None:
         raise HTTPException(404, "Page not found in this document.")
     if doc.kind == "pdf" and len(pg.text.strip()) < PDF_MIN_TEXT:
-        s = settings()
         try:
-            reader = _read_only_model(s.provider, s.model, s.cache_dir, s.replay_dir)
-            pg = transcribe_pdf_page(path, page, reader, doc.sha256)
+            pg = transcribe_pdf_page(path, page, _source_reader(), doc.sha256)
         except OfflineCacheMiss:
             pass  # A short PDF can still contain readable text.
     return doc, pg
 
 
 @lru_cache(maxsize=32)
-def _highlight_pdf(path: Path, mtime_ns: int, size: int, page: int, quote: str) -> tuple[bytes, float | None]:
+def _highlight_pdf(path: Path, version: tuple[int, ...], page: int, quote: str) -> tuple[bytes, float | None]:
     """The page as a PNG with the quoted words highlighted, and how far down the page the quote starts."""
     import pdfplumber
     from PIL import Image, ImageDraw
@@ -392,7 +457,7 @@ def _highlight_pdf(path: Path, mtime_ns: int, size: int, page: int, quote: str) 
 
 
 @lru_cache(maxsize=16)
-def _preview_image(path: Path, mtime_ns: int, size: int) -> bytes:
+def _preview_image(path: Path, version: tuple[int, ...]) -> bytes:
     from PIL import Image, ImageOps
 
     with Image.open(path) as original:
@@ -404,18 +469,20 @@ def _preview_image(path: Path, mtime_ns: int, size: int) -> bytes:
 
 
 @app.get("/api/page.png")
-def page_png(path: str, page: Annotated[int, Query(ge=1)], quote: Annotated[str, Query(max_length=4000)] = ""):
+def page_png(path: str, page: Annotated[int, Query(ge=1)], quote: Annotated[str, Query(max_length=4000)] = "",
+             sha256: Annotated[str | None, Query(pattern=r"^[a-fA-F0-9]{64}$")] = None):
     p = _safe(path)
     try:
-        st = p.stat()
+        version = _check_source(p, sha256)
         if p.suffix.lower() == ".pdf":
-            png, top = _highlight_pdf(p, st.st_mtime_ns, st.st_size, page, quote)
+            png, top = _highlight_pdf(p, version, page, quote)
         elif p.suffix.lower() in IMAGE_SUFFIXES:
             if page != 1:
                 raise HTTPException(404, "Page not found in this document.")
-            png, top = _preview_image(p, st.st_mtime_ns, st.st_size), None
+            png, top = _preview_image(p, version), None
         else:
             raise HTTPException(400, "Only PDFs and images have a page preview.")
+        _check_source(p, sha256)
     except HTTPException:
         raise
     except Exception as e:
@@ -424,13 +491,16 @@ def page_png(path: str, page: Annotated[int, Query(ge=1)], quote: Annotated[str,
 
 
 @app.get("/api/page.json")
-def page_text(path: str, page: Annotated[int, Query(ge=1)], quote: Annotated[str, Query(max_length=4000)] = ""):
+def page_text(path: str, page: Annotated[int, Query(ge=1)], quote: Annotated[str, Query(max_length=4000)] = "",
+              sha256: Annotated[str | None, Query(pattern=r"^[a-fA-F0-9]{64}$")] = None):
     """The page text Plumb read (OCR text for scans), with where the quote sits in it."""
     from rapidfuzz import fuzz
 
     p = _safe(path)
     try:
-        d, pg = _source_page(p, page)
+        version = _check_source(p, sha256)
+        d, pg = _source_page(p, page, version)
+        _check_source(p, sha256)
     except HTTPException:
         raise
     except OfflineCacheMiss as e:
@@ -475,67 +545,15 @@ def outbox_decide(draft_id: str, decision: str):
 
 @app.get("/api/export/{name}.xlsx")
 def export_xlsx(name: str):
-    """The leveling sheet, options and submittal findings as an Excel workbook."""
-    import openpyxl
-    from openpyxl.styles import Font, PatternFill
+    """Download the review decision, evidence, adjustment basis and calculations."""
+    from .workbook import review_workbook
 
-    r = _load_review(name)
-    wb = openpyxl.Workbook()
-    ws = wb.active
-    ws.title = "Leveling"
-    bids = r["leveling"]["bids"]
-    bold = Font(bold=True)
-    _append_cells(ws, ["Scope item"] + [b["bidder"] for b in bids])
-    for sc in r["leveling"]["scope"]:
-        row = [f'{sc["scope_id"]} {sc["name"]}']
-        for b in bids:
-            cov = next((c for c in b["coverage"] if c["scope_id"] == sc["scope_id"]), None)
-            plug = next((pl for pl in b["plugs"] if pl["scope_id"] == sc["scope_id"]), None)
-            cell = cov["status"] if cov else ""
-            if cov and cov.get("price") is not None:
-                cell = cov["price"]
-            if plug:
-                cell = f'{cov["status"] if cov else ""}: plug {plug["amount"]:,.0f}' if plug["amount"] is not None else "ESTIMATOR INPUT"
-            row.append(cell)
-        _append_cells(ws, row)
-    ws.append([])
-    ws.append(["Stated total"] + [b["base_total"] for b in bids])
-    ws.append(["Plugs"] + [sum(p["amount"] or 0 for p in b["plugs"]) for b in bids])
-    ws.append(["Leveled total"] + [b["leveled_total"] for b in bids])
-    for c in ws[1]:
-        c.font = bold
-    ws.column_dimensions["A"].width = 60
-    o = wb.create_sheet("Options")
-    o.append(["Bidder", "Paper total", "Leveled total", "Submittal", "Lead time", "P50 arrival", "P(late)", "Blocking", "Notes"])
-    for x in r["options"]:
-        _append_cells(o, [x["bidder"], x["paper_total"], x["leveled_total"], x["compliance_action"],
-                          (x.get("lead_time") or {}).get("text"), x["arrival_p50"], x["p_late"],
-                          "; ".join(x["blocking"]), "; ".join(x["notes"])])
-    f = wb.create_sheet("Submittal findings")
-    f.append(["Bidder", "Clause", "Requirement", "Verdict", "Submittal shows", "Submittal page", "Method", "Confidence", "Reviewer comment"])
-    red = PatternFill("solid", fgColor="FDE2E2")
-    for who, rep in r["compliance"].items():
-        for x in rep["findings"]:
-            ev = x.get("submittal_evidence") or {}
-            _append_cells(f, [who, x["requirement"]["clause"], x["requirement"]["text"], x["verdict"],
-                              x.get("submittal_value"), ev.get("page"), x["method"], x["confidence"], x.get("reviewer_comment")])
-            if x["verdict"] == "DEVIATES":
-                for c in f[f.max_row]:
-                    c.fill = red
-    buf = io.BytesIO()
-    wb.save(buf)
-    return Response(buf.getvalue(), media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    try:
+        workbook = review_workbook(_load_review(name))
+    except (KeyError, TypeError, ValueError) as exc:
+        raise HTTPException(422, "The saved review is incomplete. Run the review again to export it.") from exc
+    return Response(workbook, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                     headers={"Content-Disposition": f'attachment; filename="plumb-{name}.xlsx"'})
-
-
-def _append_cells(sheet, values: list) -> None:
-    """Write strings from source documents as literal cells, while keeping numeric types."""
-    from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
-
-    sheet.append([ILLEGAL_CHARACTERS_RE.sub("", value) if isinstance(value, str) else value for value in values])
-    for cell in sheet[sheet.max_row]:
-        if isinstance(cell.value, str):
-            cell.data_type = "s"
 
 
 @app.get("/api/settings")

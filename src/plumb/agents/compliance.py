@@ -229,12 +229,21 @@ def spec_conflicts(offer_text: str, reqs: list[Requirement], limit: int = 3) -> 
 _FROM_STATUS = {"meets": "COMPLIES", "deviates": "DEVIATES", "unclear": "NEEDS_REVIEW", "not_shown": "MISSING"}
 
 
-def _judge(req: Requirement, xf: XFinding | None, sub: Document, second: XFinding | None) -> ComplianceFinding:
+def _judge(req: Requirement, xf: XFinding | None, sub: Document, second: XFinding | None,
+           conflicting: bool = False) -> ComplianceFinding:
     if not req.evidence.verified:
         return _finding(req, "NEEDS_REVIEW", None, None, "no_evidence",
                         "The extracted requirement could not be verified against the specification.",
                         Signals(method="rule", evidence_verified=False), sub)
-    if xf is None or xf.status == "not_shown" or xf.cite is None:
+    if conflicting or xf is None or (xf.status != "not_shown" and xf.cite is None):
+        if conflicting:
+            rationale = "The model returned conflicting readings for this requirement."
+        elif xf is None:
+            rationale = "The model returned no finding for this requirement."
+        else:
+            rationale = "The model's finding has no cited submittal text."
+        return _finding(req, "NEEDS_REVIEW", None, None, "no_evidence", rationale, Signals(method="none"), sub)
+    if xf.status == "not_shown":
         agree = None if second is None else second.status == "not_shown"
         if second is not None and not agree and second.cite is not None:
             # the second read found something the first missed: a person decides
@@ -333,6 +342,18 @@ def _read_submittal(sub: Document, reqs: list[Requirement], system: str, task: s
     return get_llm().json(system=system, prompt=prompt, schema=XFindings, task=task)
 
 
+def _index_findings(findings: list[XFinding]) -> tuple[dict[str, XFinding], set[str]]:
+    """Keep the first result for a requirement and flag incompatible duplicate readings."""
+    indexed: dict[str, XFinding] = {}
+    conflicts: set[str] = set()
+    for finding in findings:
+        key = finding.req_id.strip().upper()
+        first = indexed.setdefault(key, finding)
+        if (first.status, first.offered, first.cite) != (finding.status, finding.offered, finding.cite):
+            conflicts.add(key)
+    return indexed, conflicts
+
+
 def check_submittal(spec, submittal, requirements: list[Requirement] | None = None, second_read: bool = True) -> ComplianceReport:
     """Check one submittal against a spec section. Pass `requirements` to reuse a spec already read."""
     with metered("check_submittal") as meter:
@@ -348,16 +369,17 @@ def check_submittal(spec, submittal, requirements: list[Requirement] | None = No
             warn(f"{len(reqs) - len(verified)} requirement(s) could not be verified against the specification.")
 
         first = _read_submittal(sub_doc, verified, SYSTEM_CHECK, f"check:{sub_doc.doc_id}") if verified else XFindings(vendor=None, findings=[])
-        by_id = {f.req_id.strip().upper(): f for f in first.findings}
+        by_id, conflicts = _index_findings(first.findings)
         second_by_id: dict[str, XFinding] = {}
         if second_read:
             # an independent second read of the items that decide the stamp
             pick = [r for r in verified if r.critical or (by_id.get(r.req_id) and by_id[r.req_id].status in ("deviates", "unclear"))]
             if pick:
                 second = _read_submittal(sub_doc, pick, SYSTEM_SECOND, f"second:{sub_doc.doc_id}")
-                second_by_id = {f.req_id.strip().upper(): f for f in second.findings}
+                second_by_id, second_conflicts = _index_findings(second.findings)
+                conflicts.update(second_conflicts)
 
-        findings = [_judge(r, by_id.get(r.req_id), sub_doc, second_by_id.get(r.req_id)) for r in reqs]
+        findings = [_judge(r, by_id.get(r.req_id), sub_doc, second_by_id.get(r.req_id), conflicting=r.req_id in conflicts) for r in reqs]
         code, why = action_code(findings)
         counts = {v: sum(f.verdict == v for f in findings) for v in ("COMPLIES", "DEVIATES", "MISSING", "NEEDS_REVIEW")}
         drivers = [f for f in findings if f.requirement.critical or f.verdict in ("DEVIATES", "NEEDS_REVIEW")]

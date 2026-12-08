@@ -11,18 +11,23 @@ from __future__ import annotations
 
 import csv
 import hashlib
+import math
 import re
-from datetime import date, datetime, timedelta
+from collections.abc import Iterator, Sequence
+from contextlib import closing
+from datetime import date, datetime
+from itertools import groupby
 from pathlib import Path
 
 import numpy as np
 
 from ..confidence import decide_handoff
 from ..config import settings
-from ..llm import metered
+from ..llm import metered, warn
 from ..schemas import DeliveryRiskReport, EquipmentItem, Evidence, LeadTimeForecast, RiskItem
-from .common import as_paths, parse_date
-from .leadtime import _as_lead_time, forecast_lead_time, sample_weeks
+from ..units import quote_includes_delivery, split_transit
+from .common import as_paths
+from .leadtime import MAX_QUOTED_WEEKS, _as_lead_time, forecast_lead_time, sample_weeks
 
 N = 20_000
 WEEK = 7.0
@@ -55,13 +60,18 @@ _HEADERS = {
                         "required date", "required by", "delivery required"),
     "activity": ("activity id", "activity", "schedule activity"),
 }
+_DATE_FIELDS = ("required_on_job", "order_date", "planned_order_date", "submittal_date")
+_NO_DATE = {"", "tbd", "n/a", "na", "none", "-", "not ordered"}
+_SLASH_DATE = re.compile(r"(\d{1,2})/(\d{1,2})/(\d{4})")
+_MIN_ORDINAL, _MAX_ORDINAL = date.min.toordinal(), date.max.toordinal()
+_TAG_HEADER = re.compile(r"\b(?:" + "|".join(map(re.escape, _HEADERS["tag"])) + r")\b")
 
 
 def _norm(h) -> str:
     return re.sub(r"[^a-z0-9 ]+", " ", str(h or "").lower()).strip()
 
 
-def _map_headers(row: list) -> dict[str, int]:
+def _map_headers(row: Sequence) -> dict[str, int]:
     """Assign exact aliases first, then match remaining fields to longer header text."""
     found: dict[str, int] = {}
     cells = [_norm(c) for c in row]
@@ -79,18 +89,43 @@ def _map_headers(row: list) -> dict[str, int]:
     return found
 
 
-def _cell_date(v) -> date | None:
+def _slash_dates(value: str) -> dict[str, date]:
+    match = _SLASH_DATE.fullmatch(value)
+    if not match:
+        return {}
+    first, second, year = map(int, match.groups())
+    dates = {}
+    for order, month, day in (("mdy", first, second), ("dmy", second, first)):
+        try:
+            dates[order] = date(year, month, day)
+        except ValueError:
+            pass
+    return dates
+
+
+def _cell_date(v, slash_order: str | None = None) -> date | None:
     if isinstance(v, datetime):
         return v.date()
     if isinstance(v, date):
         return v
     s = str(v or "").strip()
-    if not s or s.lower() in ("tbd", "n/a", "na", "none", "-", "not ordered"):
+    if s.lower() in _NO_DATE:
         return None
-    d = parse_date(s)
+    if _SLASH_DATE.fullmatch(s):
+        dates = _slash_dates(s)
+        if len(set(dates.values())) == 1:
+            return next(iter(dates.values()))
+        return dates.get(slash_order)
+    try:
+        d = date.fromisoformat(s)
+    except ValueError:
+        try:
+            d = datetime.fromisoformat(s).date()
+        except ValueError:
+            d = None
     if d:
         return d
-    for fmt in ("%m/%d/%Y", "%d/%m/%Y", "%d-%b-%Y", "%b %d, %Y", "%d %b %Y"):
+    for fmt in ("%Y/%m/%d", "%d-%b-%Y", "%b %d, %Y", "%d %b %Y"):
         try:
             return datetime.strptime(s, fmt).date()
         except ValueError:
@@ -98,58 +133,85 @@ def _cell_date(v) -> date | None:
     return None
 
 
-def _rows(path: Path) -> list[tuple[int, int, list]]:
+def _rows(path: Path) -> Iterator[tuple[int, int, Sequence]]:
     """(sheet number, row number, cells) for a spreadsheet or CSV."""
     if path.suffix.lower() == ".csv":
         with path.open(newline="", encoding="utf-8-sig") as fh:
-            return [(1, i, row) for i, row in enumerate(csv.reader(fh), start=1)]
+            for i, row in enumerate(csv.reader(fh), start=1):
+                yield 1, i, row
+        return
     import openpyxl
 
-    wb = openpyxl.load_workbook(path, data_only=True)
-    out = []
-    for n, ws in enumerate(wb.worksheets, start=1):
-        for row in ws.iter_rows():
-            out.append((n, row[0].row, [c.value for c in row]))
-    return out
+    with closing(openpyxl.load_workbook(path, data_only=True, read_only=True)) as wb:
+        for n, ws in enumerate(wb.worksheets, start=1):
+            for i, row in enumerate(ws.iter_rows(values_only=True), start=1):
+                yield n, i, row
+
+
+def _equipment_rows(rows) -> tuple[bool, list[tuple[int, Sequence, dict[str, int]]]]:
+    cols = None
+    data = []
+    for _, rnum, cells in rows:
+        candidate = _map_headers(cells) if any(_TAG_HEADER.search(_norm(c)) for c in cells if isinstance(c, str)) else {}
+        if "tag" in candidate and "required_on_job" in candidate:
+            cols = candidate
+        elif cols is not None:
+            data.append((rnum, cells, cols))
+    return cols is not None, data
+
+
+def _cell(cells, cols, key):
+    col = cols.get(key)
+    return cells[col] if col is not None and col < len(cells) else None
+
+
+def _infer_date_order(rows) -> str | None:
+    proposed = set()
+    for _, cells, cols in rows:
+        for field in _DATE_FIELDS:
+            choices = _slash_dates(str(_cell(cells, cols, field) or "").strip())
+            if len(choices) == 1:
+                proposed.update(choices)
+    return next(iter(proposed)) if len(proposed) == 1 else None
 
 
 def load_equipment(path) -> list[EquipmentItem]:
     """Read an equipment / procurement log (xlsx or csv). Headers are matched by name, wherever the table starts."""
     path = Path(path)
-    rows = _rows(path)
     items: list[EquipmentItem] = []
-    cols: dict[str, int] | None = None
-    sheet_of_header = None
-    for sheet, rnum, cells in rows:
-        if cols is None or sheet != sheet_of_header:
-            m = _map_headers(cells)
-            if "tag" in m and "required_on_job" in m:
-                cols, sheet_of_header = m, sheet
-            continue
-        get = lambda f: cells[cols[f]] if f in cols and cols[f] < len(cells) else None  # noqa: E731
-        tag = str(get("tag") or "").strip()
-        if not tag:
-            continue
-        text = " | ".join(str(c) for c in cells if c not in (None, ""))
-        items.append(
-            EquipmentItem(
-                tag=tag,
-                description=str(get("description") or "").strip(),
-                category=(str(get("category")).strip() if get("category") else None),
-                vendor=(str(get("vendor")).strip() if get("vendor") else None),
-                order_date=_cell_date(get("order_date")),
-                planned_order_date=_cell_date(get("planned_order_date")),
-                quoted_lead_time=(str(get("quoted_lead_time")).strip() if get("quoted_lead_time") not in (None, "") else None),
-                submittal_status=(str(get("submittal_status")).strip() if get("submittal_status") else None),
-                submittal_date=_cell_date(get("submittal_date")),
-                required_on_job=_cell_date(get("required_on_job")),
-                activity=(str(get("activity")).strip() if get("activity") else None),
-                source=Evidence(doc_id=path.stem, page=sheet, quote=text[:300], verified=True, match_score=100.0, locator=f"row {rnum}"),
+    found_header = False
+    for sheet, group in groupby(_rows(path), key=lambda row: row[0]):
+        has_header, rows = _equipment_rows(group)
+        found_header |= has_header
+        date_order = _infer_date_order(rows)
+        for rnum, cells, cols in rows:
+            fields = {f: _cell(cells, cols, f) for f in cols}
+            tag = _cell_text(fields.get("tag"))
+            if tag is None:
+                continue
+            dates = {}
+            for field in _DATE_FIELDS:
+                value = fields.get(field)
+                dates[field] = _cell_date(value, date_order)
+                if dates[field] is None and (_cell_text(value) or "").lower() not in _NO_DATE:
+                    warn(f"{path.name}, sheet {sheet}, row {rnum}: {field.replace('_', ' ')} is invalid or ambiguous. Use YYYY-MM-DD.")
+            text = " | ".join(str(c) for c in cells if c not in (None, ""))
+            items.append(
+                EquipmentItem(
+                    tag=tag, description=_cell_text(fields.get("description")) or "",
+                    category=_cell_text(fields.get("category")), vendor=_cell_text(fields.get("vendor")),
+                    quoted_lead_time=_cell_text(fields.get("quoted_lead_time")), submittal_status=_cell_text(fields.get("submittal_status")),
+                    activity=_cell_text(fields.get("activity")), **dates,
+                    source=Evidence(doc_id=path.stem, page=sheet, quote=text[:300], verified=True, match_score=100.0, locator=f"row {rnum}"),
+                )
             )
-        )
-    if cols is None:
+    if not found_header:
         raise ValueError(f"{path.name}: no header row with an equipment tag and a required-on-job date was found.")
     return items
+
+
+def _cell_text(value) -> str | None:
+    return (str(value).strip() or None) if value is not None else None
 
 
 # ----------------------------------------------------------------------------- simulation
@@ -161,7 +223,7 @@ def submittal_state(status: str | None) -> str:
         return "not_started"
     if re.search(r"revise|resubmit|r&r|rejected|returned", s):
         return "returned"
-    if re.search(r"\b(?:not (?:yet )?(?:approved|released)|unapproved|awaiting approval|approval pending|pending approval|to be approved)\b", s):
+    if re.search(r"\b(?:not (?:yet )?(?:approved|released)|unapproved|awaiting approval|approval pending|pending approval|to be approved|released for review|pending release)\b", s):
         return "in_review"
     if re.search(r"\b(?:approved|released|no exceptions?|aan)\b", s):
         return "approved"
@@ -183,6 +245,20 @@ def _left(rng, lmh, elapsed: float) -> np.ndarray:
     """Days still to run on a step that began `elapsed` days ago. A step already past its usual
     length is assumed to finish within one or two weeks, not instantly."""
     return np.maximum(_tri(rng, lmh) - elapsed, _tri(rng, (0.5, 1, 2)))
+
+
+def _shipping_days(rng, quote: str) -> tuple[np.ndarray | None, str | None]:
+    _, ranges = split_transit(quote)
+    if ranges:
+        if not all(0 <= lo <= hi <= MAX_QUOTED_WEEKS for lo, hi in ranges):
+            return None, None
+        days = np.zeros(N)
+        for lo, hi in ranges:
+            days += _tri(rng, (lo, (lo + hi) / 2, hi)) if lo < hi else lo * WEEK
+        return days, "The forecast adds the shipping period stated separately in the quote."
+    if quote_includes_delivery(quote):
+        return np.zeros(N), "The quoted duration includes delivery to site or shipping."
+    return _tri(rng, SHIP), None
 
 
 def _submittal_days(rng, state: str, elapsed: float | None = None) -> tuple[np.ndarray, float]:
@@ -214,7 +290,12 @@ def simulate(item: EquipmentItem, as_of: date, forecast: LeadTimeForecast | None
     fc = forecast or forecast_lead_time(item.description or item.tag, item.category, item.quoted_lead_time)
     state = state or submittal_state(item.submittal_status)
     ordered = item.order_date is not None and item.order_date <= as_of
-    start = item.order_date if ordered else max(as_of, item.planned_order_date or as_of)
+    future_order = item.order_date if item.order_date and not ordered else None
+    start = item.order_date if ordered else max(as_of, item.planned_order_date or as_of, future_order or as_of)
+    future_submittal = None
+    if item.submittal_date and item.submittal_date > as_of and state in ("approved", "in_review", "returned"):
+        future_submittal = item.submittal_date
+        state = "not_started"
     lt = fc.quoted or _as_lead_time(item.quoted_lead_time)
     basis = lt.basis if lt else "unknown"
     drivers, actions = [], []
@@ -222,17 +303,24 @@ def simulate(item: EquipmentItem, as_of: date, forecast: LeadTimeForecast | None
     base = dict(tag=item.tag, description=item.description, category=fc.category, vendor=item.vendor, ordered=ordered,
                 order_date=item.order_date if ordered else None, required_on_job=item.required_on_job,
                 submittal_status=item.submittal_status, forecast=fc)
-    if fc.p50_weeks is None or item.required_on_job is None:
-        missing = "a lead time" if fc.p50_weeks is None else "a required-on-job date"
-        return RiskItem(**base, review_cycles_expected=0, arrival_p10=None, arrival_p50=None, arrival_p90=None, p_late=None,
-                        float_days_p50=None, order_by_p80=None, drivers=[f"No {missing}, so arrival cannot be forecast."],
-                        actions=[f"Get {missing} for {item.tag}."], risk_score=0.5, confidence=0.0,
-                        handoff=decide_handoff(0.0, reason=f"Missing {missing}.", question=f"What is {missing} for {item.tag}?"))
 
-    sub_date = min(item.submittal_date, as_of) if item.submittal_date else None
+    def unavailable(reason: str, question: str) -> RiskItem:
+        return RiskItem(**base, review_cycles_expected=0, arrival_p10=None, arrival_p50=None, arrival_p90=None, p_late=None,
+                        float_days_p50=None, order_by_p80=None, drivers=[reason], actions=[question], risk_score=0.5,
+                        confidence=0.0, handoff=decide_handoff(0.0, verdict="NEEDS_REVIEW", reason=reason, question=question))
+
+    if not item.required_on_job:
+        return unavailable("The required-on-job date is missing or ambiguous.", f"What is the required-on-job date for {item.tag}?")
+    pcts = (fc.p10_weeks, fc.p50_weeks, fc.p90_weeks)
+    if any(weeks is None or not math.isfinite(weeks) or weeks <= 0 for weeks in pcts) or not pcts[0] <= pcts[1] <= pcts[2]:
+        return unavailable("No usable manufacturing lead time was found.", f"What is the confirmed lead time for {item.tag}?")
+
+    sub_date = item.submittal_date if item.submittal_date and item.submittal_date <= as_of else None
     rng = _rng(f"{item.tag}|{item.vendor}|{start}|{fc.p50_weeks}|{state}|{sub_date}")
     mfg = sample_weeks(rng, fc, N) * WEEK
-    ship = _tri(rng, SHIP)
+    ship, shipping_note = _shipping_days(rng, lt.text if lt else "")
+    if ship is None:
+        return unavailable("The shipping range in the quote is invalid.", f"What is the shipping period for {item.tag}?")
     subm, cycles = _submittal_days(rng, state, (as_of - sub_date).days if sub_date and state in ("in_review", "returned") else None)
     if state == "approved" and sub_date:
         # approved on a known date: the factory clock started then (or at the PO, if that came later)
@@ -245,7 +333,7 @@ def simulate(item: EquipmentItem, as_of: date, forecast: LeadTimeForecast | None
         duration = np.maximum(mfg, approval + 0.25 * mfg) + ship
     else:
         duration = approval + mfg + ship
-    arrivals = np.array([start.toordinal()]) + duration
+    arrivals = start.toordinal() + duration
     overdue = False
     if ordered:
         # the item has not arrived yet, so outcomes that land before today did not happen
@@ -256,17 +344,29 @@ def simulate(item: EquipmentItem, as_of: date, forecast: LeadTimeForecast | None
             overdue = True
             arrivals = as_of.toordinal() + _tri(rng, (0.5, 2, 6))
     roj = item.required_on_job.toordinal()
-    p_late = float(np.mean(arrivals > roj))
-    p10, p50, p90 = (date.fromordinal(int(round(x))) for x in np.percentile(arrivals, [10, 50, 90]))
+    arrival_days = np.rint(arrivals)
+    p_late = float(np.mean(arrival_days > roj))
+    quantiles = np.rint(np.percentile(arrival_days, [10, 50, 90]))
+    if not all(_MIN_ORDINAL <= days <= _MAX_ORDINAL for days in quantiles):
+        return unavailable("The inputs put the modeled arrival outside the supported calendar.",
+                           f"Can you confirm the order date and lead-time range for {item.tag}?")
+    p10, p50, p90 = (date.fromordinal(int(x)) for x in quantiles)
     float_days = roj - p50.toordinal()
-    order_by = None if ordered else date.fromordinal(int(roj - np.percentile(duration, 80)))
+    last_order = None if ordered else math.floor(roj + 0.5 - np.percentile(duration, 80))
+    order_by = date.fromordinal(last_order) if last_order is not None and _MIN_ORDINAL <= last_order <= _MAX_ORDINAL else None
 
     # what drives the date, in plain words
     drivers.append(f"Ordered {item.order_date.isoformat()}." if ordered else f"Not ordered; simulated as ordered on {start.isoformat()}.")
+    if future_order:
+        drivers.append(f"The tracker gives {future_order.isoformat()} as the actual PO date, after the review date. It is treated as a future date.")
+    if future_submittal:
+        drivers.append(f"The submittal milestone is dated {future_submittal.isoformat()}, after the review date. It is treated as pending.")
     if lt:
         drivers.append(f"Quoted lead time {lt.text or f'{lt.low_weeks:g}-{lt.high_weeks:g} weeks'}; forecast P50 {fc.p50_weeks:g} / P90 {fc.p90_weeks:g} weeks.")
     else:
         drivers.append(f"No quoted lead time; published ranges give P50 {fc.p50_weeks:g} / P90 {fc.p90_weeks:g} weeks.")
+    if shipping_note:
+        drivers.append(shipping_note)
     several = bool(lt and lt.options > 1)
     if several:
         drivers.append(f"{lt.options} different lead times are quoted (no award yet), so the forecast spans {lt.low_weeks:g}-{lt.high_weeks:g} weeks.")
@@ -313,29 +413,43 @@ def simulate(item: EquipmentItem, as_of: date, forecast: LeadTimeForecast | None
         actions.append(f"Ask {item.vendor or 'the vendor'} for a written ship date and a reserved production slot; plan a fallback (temporary equipment, resequencing).")
     if basis == "unknown":
         actions.append("Confirm whether the quoted lead time runs from order or from submittal approval.")
+    if future_order or future_submittal:
+        actions.append("Confirm whether future dates are planning dates or update the tracker with the actual dates.")
 
     conf = fc.confidence * (1.0 if lt else 0.85) * (0.9 if no_approval_date else 1.0)
     if overdue:
         conf = min(conf, 0.5)
     reason, question = "Forecast rests on thin evidence.", f"Confirm the lead time and need date for {item.tag}."
-    if overdue:
+    needs_review = bool(future_order or future_submittal or overdue or several or no_approval_date or (lt and basis == "unknown")
+                        or fc.handoff.needs_human)
+    if future_order or future_submittal:
+        conf = min(conf, 0.6)
+        reason, question = "The tracker records an actual milestone after the review date.", f"Which PO or submittal dates for {item.tag} are actual?"
+    elif overdue:
         reason, question = "The item is past every forecast arrival date.", f"Has {item.tag} shipped? If not, what is the vendor's ship date?"
     elif several:
         reason, question = "Several lead times are quoted and the award will decide which applies.", f"Which lead time applies to {item.tag}?"
     elif no_approval_date:
         reason, question = "The approval date is missing, so the forecast assumes approval today.", f"When was {item.tag}'s submittal approved?"
+    elif lt and basis == "unknown":
+        reason, question = "The vendor quote does not state when the lead time begins.", f"Does lead time for {item.tag} start at order or approval?"
+    elif fc.handoff.needs_human:
+        reason = fc.handoff.reason or reason
+        question = fc.handoff.question or question
     return RiskItem(
         **base, review_cycles_expected=round(cycles, 2), arrival_p10=p10, arrival_p50=p50, arrival_p90=p90,
         p_late=round(p_late, 3), float_days_p50=int(float_days), order_by_p80=order_by, drivers=drivers, actions=actions,
         risk_score=round(p_late, 3), confidence=round(conf, 3),
-        handoff=decide_handoff(conf, reason=reason, question=question),
+        handoff=decide_handoff(conf, verdict="NEEDS_REVIEW" if needs_review else None, reason=reason, question=question),
     )
 
 
 def assess_delivery_risk(schedule=None, as_of: str | date | None = None, items: list[EquipmentItem] | None = None) -> DeliveryRiskReport:
     """Score every long-lead item on an equipment list (xlsx/csv) for late delivery."""
     with metered("assess_delivery_risk") as meter:
-        day = parse_date(as_of) or settings().today
+        day = _cell_date(as_of) if as_of is not None else settings().today
+        if day is None:
+            raise ValueError("The review date is invalid or ambiguous. Use YYYY-MM-DD.")
         eq = list(items or [])
         for p in as_paths(schedule):
             if p.suffix.lower() in (".xlsx", ".xlsm", ".csv"):

@@ -1,12 +1,14 @@
 """A recorded run replays without an API key; anything not recorded fails with a clear message."""
 
 import json
+import threading
+from concurrent.futures import Future, ThreadPoolExecutor
 
 import pytest
 from pydantic import BaseModel
 
 from plumb.config import PROVIDER_KEYS, Settings
-from plumb.llm.core import LLM, Cache, OfflineCacheMiss, Usage, metered
+from plumb.llm.core import LLM, Cache, LLMError, OfflineCacheMiss, Usage, metered
 
 
 class Answer(BaseModel):
@@ -58,3 +60,79 @@ def test_configured_keyless_endpoint_respects_offline_and_cache_isolation(tmp_pa
     s.openai_base_url = "http://127.0.0.1:8001/v1"
     with pytest.raises(OfflineCacheMiss, match="offline mode is enabled"):
         llm.json(**params)
+
+
+def test_offline_replay_skips_invalid_local_row_without_writing(tmp_path, no_keys):
+    s = Settings(provider="gemini", model="m", cache_dir=tmp_path / "local", replay_dir=tmp_path / "replay", offline=True)
+    probe = LLM(s)
+    assert not s.cache_dir.exists()
+    signature = json.dumps(Answer.model_json_schema(), sort_keys=True)
+    key = probe._key("json", s.provider, s.model, "sys", "hello", signature)
+    local_db = s.cache_dir / "llm.sqlite"
+    Cache(local_db).put(key, '{"oops":1}', "m")
+    Cache(s.replay_dir / "llm.sqlite").put(key, Answer(text="good record").model_dump_json(), "m")
+
+    with metered("test") as meter:
+        assert LLM(s).json(system="sys", prompt="hello", schema=Answer).text == "good record"
+    assert meter.cache_hits == 1
+    assert meter.warnings == ["A recorded model response was invalid and was skipped."]
+    assert Cache(local_db, readonly=True).get(key) == '{"oops":1}'
+
+
+def test_matching_concurrent_requests_make_one_call_and_return_independent_models(tmp_path, no_keys, monkeypatch):
+    s = Settings(provider="openai", model="fixture", openai_base_url="http://127.0.0.1:8999/v1",
+                 cache_dir=tmp_path / "local", replay_dir=tmp_path / "replay", offline=False)
+    llm = LLM(s)
+    queries = []
+    ready = threading.Barrier(8)
+    waiting = threading.Barrier(8)
+
+    class ObservedFuture(Future):
+        def result(self, timeout=None):
+            waiting.wait(timeout=5)
+            return super().result(timeout)
+
+    class Provider:
+        def generate_json(self, *, max_tokens, **kwargs):
+            queries.append(max_tokens)
+            if max_tokens == 800:
+                waiting.wait(timeout=5)
+            return Answer(text=str(max_tokens)), Usage()
+
+    monkeypatch.setattr("plumb.llm.core.Future", ObservedFuture)
+    monkeypatch.setattr(llm, "_get_provider", Provider)
+    monkeypatch.setattr(llm, "_throttle", lambda: None)
+
+    def query(_):
+        ready.wait(timeout=5)
+        with metered("test") as meter:
+            out = llm.json(system="sys", prompt="hello", schema=Answer, max_tokens=800)
+        return out, meter.calls
+
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        results = list(pool.map(query, range(8)))
+    assert queries == [800]
+    assert sum(calls for _, calls in results) == 1
+    assert len({id(result) for result, _ in results}) == 8
+
+    assert llm.json(system="sys", prompt="hello", schema=Answer, max_tokens=900).text == "900"
+    assert queries == [800, 900]
+
+
+def test_failed_model_call_can_be_retried(tmp_path, no_keys, monkeypatch):
+    s = Settings(provider="openai", model="fixture", openai_base_url="http://127.0.0.1:8999/v1",
+                 cache_dir=tmp_path / "local", replay_dir=tmp_path / "replay", offline=False)
+    llm = LLM(s)
+    responses = iter([None, Answer(text="after retry")])
+
+    class Provider:
+        def generate_json(self, **kwargs):
+            if (answer := next(responses)) is None:
+                raise LLMError("Model temporarily unavailable")
+            return answer, Usage()
+
+    monkeypatch.setattr(llm, "_get_provider", Provider)
+    monkeypatch.setattr(llm, "_throttle", lambda: None)
+    with pytest.raises(LLMError, match="temporarily unavailable"):
+        llm.json(system="sys", prompt="hello", schema=Answer)
+    assert llm.json(system="sys", prompt="hello", schema=Answer).text == "after retry"

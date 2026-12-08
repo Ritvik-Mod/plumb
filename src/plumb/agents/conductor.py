@@ -39,27 +39,31 @@ from .risk import load_equipment, simulate
 
 LATE_BLOCKS = 0.5  # a bid more likely late than not cannot be recommended
 LATE_WARNS = 0.2
+SUBMITTAL_SEVERITY = {"APPROVED": 0, "APPROVED_AS_NOTED": 1, "NEEDS_REVIEW": 2, "REVISE_AND_RESUBMIT": 3, "REJECTED": 4}
 
 
 # ----------------------------------------------------------------------------- finding the documents
 
 
 def discover(package_dir) -> dict[str, list[Path]]:
-    """Sort a package folder into rfq / bids / spec / submittals / schedule (by subfolder, else by file name)."""
+    """Use explicit role folders and classify loose documents by filename."""
     root = Path(package_dir).expanduser()
+    if not root.is_dir():
+        raise FileNotFoundError(f"Package directory not found: {root}")
     found: dict[str, list[Path]] = {k: [] for k in ("rfq", "bids", "spec", "submittals", "schedule")}
     for key in found:
         sub = root / key
         if sub.is_dir():
             found[key] = as_paths(sub)
-    if not any(found.values()):
-        for f in sorted(p for p in root.iterdir() if p.is_file() and p.suffix.lower() in SUPPORTED):
-            n = re.sub(r"[_-]+|(?<=[a-z])(?=[A-Z])", " ", f.stem).lower()
-            key = ("rfq" if "rfq" in n or "request for" in n else
-                   "submittals" if "submittal" in n else
-                   "spec" if re.search(r"\bspec(?:s|ification[s]?)?\b", n) or re.match(r"(section )?\d{2} ?\d{2} ?\d{2}", n) else
-                   "schedule" if f.suffix.lower() in (".csv", ".xlsx", ".xlsm") and re.search(r"\b(schedule|equipment|log)\b", n) else
-                   "bids")
+    explicit_roles = {key for key, files in found.items() if files}
+    for f in as_paths(root):
+        n = re.sub(r"[_-]+|(?<=[a-z])(?=[A-Z])", " ", f.stem).lower()
+        key = ("rfq" if "rfq" in n or "request for" in n else
+               "submittals" if "submittal" in n else
+               "spec" if re.search(r"\bspec(?:s|ification[s]?)?\b", n) or re.match(r"(section )?\d{2} ?\d{2} ?\d{2}", n) else
+               "schedule" if f.suffix.lower() in (".csv", ".xlsx", ".xlsm") and re.search(r"\b(schedule|equipment|log)\b", n) else
+               "bids")
+        if key not in explicit_roles and n not in ("readme", "read me"):
             found[key].append(f)
     found["spec"] = [p for p in found["spec"] if p.suffix.lower() in (".pdf", ".docx", ".txt")]
     found["schedule"] = [p for p in found["schedule"] if p.suffix.lower() in (".xlsx", ".xlsm", ".csv")]
@@ -67,29 +71,72 @@ def discover(package_dir) -> dict[str, list[Path]]:
 
 
 def _clean(name: str | None) -> str:
-    s = re.sub(r"\(.*?\)", " ", (name or "").lower())
+    s = re.sub(r"\(.*?\)", " ", (name or "").casefold())
     s = re.sub(r"\b(inc|llc|ltd|co|corp|company|pvt|the)\b\.?", " ", s)
-    return " ".join(re.sub(r"[^a-z0-9 ]+", " ", s).split())
+    return " ".join(re.sub(r"[\W_]+", " ", s).split())
 
 
 def _match_bidder(vendor: str | None, filename: str, bids: list[LeveledBid]) -> LeveledBid | None:
     named = [(b, _clean(b.bidder)) for b in bids]
     vendor_name = _clean(vendor)
     filename_words = _clean(Path(filename).stem)
-    if vendor_name:
-        exact = [bid for bid, name in named if name == vendor_name]
-        if len(exact) == 1:
-            return exact[0]
+    exact = [bid for bid, name in named if vendor_name and name == vendor_name]
     full = [bid for bid, name in named if name and re.search(rf"\b{re.escape(name)}\b", filename_words)]
-    if len(full) == 1:
+    if len(exact) > 1:
+        return None
+    if exact:
+        return exact[0] if not full or any(bid is exact[0] for bid in full) else None
+    if not vendor_name and len(full) == 1:
         return full[0]
     if vendor_name:
-        scores = sorted(((fuzz.token_sort_ratio(vendor_name, name), bid) for bid, name in named),
+        scores = sorted(((fuzz.token_sort_ratio(vendor_name, name), bid) for bid, name in named if name),
                         key=lambda scored: scored[0], reverse=True)
         if scores and scores[0][0] >= 80 and (len(scores) == 1 or scores[0][0] - scores[1][0] >= 8):
-            return scores[0][1]
+            candidate = scores[0][1]
+            return candidate if not full or any(bid is candidate for bid in full) else None
+        if len(full) == 1:
+            candidate = full[0]
+            vendor_words = set(vendor_name.split())
+            bidder_words = set(_clean(candidate.bidder).split())
+            if vendor_words <= bidder_words or bidder_words <= vendor_words:
+                return candidate
+        return None
     prefixes = [bid for bid, name in named if name and name.split()[0] in filename_words.split()]
     return prefixes[0] if len(prefixes) == 1 else None
+
+
+def _collect_submittals(spec, submittals, reqs, bids, trail):
+    """Keep every report and identify which report governs each bidder's award eligibility."""
+    matched: dict[str, list[ComplianceReport]] = {}
+    unassigned: list[ComplianceReport] = []
+    for sub in dict.fromkeys(submittals):
+        rep = check_submittal(spec[:1], [sub], requirements=reqs)
+        bidder = _match_bidder(rep.vendor, sub.name, bids)
+        if bidder is None:
+            unassigned.append(rep)
+        else:
+            matched.setdefault(bidder.bidder, []).append(rep)
+        who = bidder.bidder if bidder else "unassigned"
+        trail.append(f"check_submittal {sub.name} ({who}): {rep.action_code} - {rep.action_rationale}")
+
+    governing = {
+        bidder: max(reports, key=lambda r: (SUBMITTAL_SEVERITY[r.action_code], r.handoff.needs_human, -r.confidence))
+        for bidder, reports in matched.items()
+    }
+    displayed = dict(governing)
+    reserved = {bid.bidder for bid in bids} | set(displayed)
+    additional = [(bidder, rep) for bidder, reports in matched.items() for rep in reports if rep is not governing[bidder]]
+    additional.extend(("Unassigned", rep) for rep in unassigned)
+    for bidder, rep in additional:
+        label = f"{bidder} · {rep.submittal_doc}"
+        key = label
+        suffix = 2
+        while key in reserved:
+            key = f"{label} ({suffix})"
+            suffix += 1
+        displayed[key] = rep
+        reserved.add(key)
+    return matched, governing, displayed, [rep.submittal_doc for rep in unassigned]
 
 
 # ----------------------------------------------------------------------------- review
@@ -151,41 +198,36 @@ def review_package(package_dir=None, *, rfq=None, bids=None, spec=None, submitta
         award = leveling.award_date or parse_date(award_date)
         package = leveling.package or (Path(package_dir).name if package_dir else "this package")
 
-        # submittal compliance, one report per bidder that sent one
-        reqs, compliance = [], {}
+        # Every matching report contributes to the award and remains available for review.
+        reqs, reports, governing, compliance, unassigned = [], {}, {}, {}, []
         if spec:
             spec_doc = load_documents(spec[:1], get_llm())[0]
             reqs = extract_requirements(spec_doc)
             trail.append(f"extract_requirements: {len(reqs)} submittal-checkable requirements from {spec_doc.filename}.")
-            for sub in submittals:
-                rep = check_submittal(spec[:1], [sub], requirements=reqs)
-                who = _match_bidder(rep.vendor, sub.name, leveling.bids)
-                key = who.bidder if who else (rep.vendor or sub.stem)
-                compliance[key] = rep
-                trail.append(f"check_submittal {sub.name} ({key}): {rep.action_code} - {rep.action_rationale}")
+            reports, governing, compliance, unassigned = _collect_submittals(spec, submittals, reqs, leveling.bids, trail)
+            if unassigned:
+                warn(f"Could not match {len(unassigned)} submittal(s) to a bidder: {', '.join(unassigned)}.")
         elif submittals:
             warn("Submittals were given without a specification, so they were not checked.")
 
         # need date and the equipment this package supplies
         roj = parse_date(need_by)
         pkg_items: list[EquipmentItem] = []
-        schedule_order_by = None
         scope_text = " ".join([leveling.package or ""] + [sc.name for sc in leveling.scope])  # e.g. "Switchgear SWGR-1A and SWGR-1B"
         for f in schedule:
             try:
                 items = load_equipment(f)
-            except ValueError:
+            except ValueError as exc:
+                warn(f"Could not use schedule {f.name}: {exc}")
                 continue
             pkg_items = _package_items(items, leveling, scope_text)
             if pkg_items:
                 trail.append(f"schedule {f.name}: package supplies {', '.join(i.tag for i in pkg_items)}.")
                 break
-        if roj is None and pkg_items:
-            first = min((i for i in pkg_items if i.required_on_job), key=lambda i: i.required_on_job, default=None)
-            if first:
-                roj = first.required_on_job
-                schedule_order_by = first.planned_order_date
         lead_item = min(pkg_items, key=lambda i: i.required_on_job or date.max) if pkg_items else None
+        if lead_item:
+            roj = roj or lead_item.required_on_job
+        schedule_order_by = lead_item.planned_order_date if lead_item else None
         category = (lead_item.category if lead_item else None) or resolve_category(package) or "equipment"
 
         # one assessment per bid
@@ -193,17 +235,20 @@ def review_package(package_dir=None, *, rfq=None, bids=None, spec=None, submitta
         conflicts: list[str] = []
         sims = {}
         for b in leveling.bids:
-            rep = compliance.get(b.bidder)
+            rep = governing.get(b.bidder)
             opt = OptionAssessment(bidder=b.bidder, leveled_total=b.leveled_total, paper_total=b.base_total,
                                    compliance_action=rep.action_code if rep else None, lead_time=b.lead_time)
             if rep:
-                bad = [f for f in rep.findings if f.verdict == "DEVIATES" and f.requirement.critical]
-                opt.compliance_issues = [f"{f.requirement.clause} {f.requirement.attribute.replace('_', ' ')}: spec \"{(f.requirement.value or f.requirement.text)[:60]}\", submittal \"{f.submittal_value}\"" for f in bad]
-                if rep.action_code in ("REVISE_AND_RESUBMIT", "REJECTED"):
-                    opt.blocking.append(f"Submittal {rep.action_code.replace('_', ' ').lower()}: {rep.action_rationale}")
-                    conflicts.append(f"{b.bidder}'s price is for equipment its own submittal shows does not meet the specification ({'; '.join(opt.compliance_issues[:3]) or rep.action_rationale}).")
-                elif rep.action_code == "NEEDS_REVIEW":
-                    opt.blocking.append(f"Submittal needs review. {rep.action_rationale}")
+                for report in reports[b.bidder]:
+                    bad = [f for f in report.findings if f.verdict == "DEVIATES" and f.requirement.critical]
+                    issues = [f"{f.requirement.clause} {f.requirement.attribute.replace('_', ' ')}: spec \"{(f.requirement.value or f.requirement.text)[:60]}\", submittal \"{f.submittal_value}\"" for f in bad]
+                    opt.compliance_issues.extend(issues)
+                    label = f"Submittal {report.submittal_doc}" if len(reports[b.bidder]) > 1 else "Submittal"
+                    if report.action_code in ("REVISE_AND_RESUBMIT", "REJECTED"):
+                        opt.blocking.append(f"{label} {report.action_code.replace('_', ' ').lower()}: {report.action_rationale}")
+                        conflicts.append(f"{b.bidder}'s price is for equipment its own submittal shows does not meet the specification ({'; '.join(issues[:3]) or report.action_rationale}).")
+                    elif report.action_code == "NEEDS_REVIEW":
+                        opt.blocking.append(f"{label} needs review. {report.action_rationale}")
             elif spec:
                 opt.notes.append("No submittal from this bidder: technical compliance not checked.")
             for st in b.statements:
@@ -225,7 +270,7 @@ def review_package(package_dir=None, *, rfq=None, bids=None, spec=None, submitta
             if roj and b.lead_time and b.lead_time.evidence and b.lead_time.evidence.verified:
                 fc = forecast_lead_time(f"{package} ({b.bidder})", category, b.lead_time)
                 item = EquipmentItem(tag=lead_item.tag if lead_item else package, description=package, category=category, vendor=b.bidder,
-                                     planned_order_date=award or today, quoted_lead_time=b.lead_time.text, required_on_job=roj)
+                                     planned_order_date=max(award or today, today), quoted_lead_time=b.lead_time.text, required_on_job=roj)
                 sim = simulate(item, today, forecast=fc, state=_stamp_state(rep))
                 sims[b.bidder] = (sim, item, fc, rep)
                 opt.arrival_p10, opt.arrival_p50, opt.arrival_p90 = sim.arrival_p10, sim.arrival_p50, sim.arrival_p90
@@ -243,11 +288,11 @@ def review_package(package_dir=None, *, rfq=None, bids=None, spec=None, submitta
                 opt.blocking.append(_s(lapse) + " The bidder must extend it first.")
             options.append(opt)
 
-        rec, order_note = _recommend(leveling, options, compliance, sims, roj, schedule_order_by, today)
+        rec, order_note = _recommend(leveling, options, reports, sims, roj, schedule_order_by, today, unassigned)
         if order_note:
             conflicts.append(order_note)
         trail.append(f"recommendation: {rec.choice or 'none'} (confidence {rec.confidence:.2f}).")
-        outbox = _drafts(package, leveling, compliance, rec, order_note, today)
+        outbox = _drafts(package, leveling, reports, rec, order_note, today)
         return PackageReview(package=package, need_by=roj, leveling=leveling, compliance=compliance, options=options,
                              conflicts=conflicts, recommendation=rec, outbox=outbox, trail=trail, meta=meter.to_meta(s))
 
@@ -257,7 +302,7 @@ def _s(text: str) -> str:
     return text.rstrip(" .") + "."
 
 
-def _recommend(leveling, options, compliance, sims, roj, schedule_order_by, today) -> tuple[Recommendation, str | None]:
+def _recommend(leveling, options, reports, sims, roj, schedule_order_by, today, unassigned) -> tuple[Recommendation, str | None]:
     if not leveling.scope:
         return Recommendation(choice=None, reasons=["No scope items were identified for comparison."], confidence=0.0,
                               handoff=decide_handoff(0.0, verdict="NEEDS_REVIEW", reason="The bid scope is unknown.",
@@ -286,9 +331,8 @@ def _recommend(leveling, options, compliance, sims, roj, schedule_order_by, toda
             break
         if o is not paper:
             reasons.append(_s(f"{o.bidder} levels lower ({money(o.leveled_total)}) but: " + "; ".join(b.rstrip(' .') for b in o.blocking[:2])))
-    conf_parts = [by_name[choice.bidder].confidence]
-    rep = compliance.get(choice.bidder)
-    conf_parts.append(rep.confidence if rep else 0.6)
+    bidder_reports = reports.get(choice.bidder, [])
+    conf_parts = [by_name[choice.bidder].confidence, weakest((r.confidence for r in bidder_reports), default=0.6)]
     if choice.bidder in sims and (sims[choice.bidder][0].p_late or 0) >= 0.1:
         conf_parts.append(sims[choice.bidder][0].confidence)  # forecast doubt matters only when lateness is plausible
     conf = weakest(conf_parts)
@@ -300,7 +344,7 @@ def _recommend(leveling, options, compliance, sims, roj, schedule_order_by, toda
         if gap < 0.01 * choice.leveled_total and len(extra) == 0:
             conf = min(conf, 0.65)
             reasons.append("Close call on price: confirm scope with both bidders before deciding.")
-    if not rep:
+    if not bidder_reports:
         reasons.append(f"No submittal from {choice.bidder} was reviewed: check technical compliance before award.")
         conf = min(conf, 0.6)
     if choice.p_late is None:
@@ -308,6 +352,9 @@ def _recommend(leveling, options, compliance, sims, roj, schedule_order_by, toda
         conf = min(conf, 0.6)
     unsettled = _ranking_questions(choice, ranked, by_name)
     reasons += unsettled
+    if unassigned:
+        reasons.append(f"Assign each unmatched submittal before award: {', '.join(unassigned)}.")
+        conf = min(conf, 0.6)
 
     order_note = None
     if choice.bidder in sims:
@@ -320,14 +367,20 @@ def _recommend(leveling, options, compliance, sims, roj, schedule_order_by, toda
             reasons.append(order_note)
         elif sim.order_by_p80:
             reasons.append(f"Order {choice.bidder}'s equipment by {sim.order_by_p80.isoformat()} to keep an 80% chance of meeting {roj.isoformat()}.")
+    submittal_handoff = next((r.handoff for r in bidder_reports if r.handoff.needs_human), None)
     if unsettled:
         handoff = decide_handoff(conf, verdict="NEEDS_REVIEW", reason="The ranking depends on an arithmetic error a bidder has to settle.",
                                  question=unsettled[0])
-    elif rep and rep.handoff.needs_human:
-        handoff = rep.handoff
+    elif unassigned:
+        handoff = decide_handoff(conf, verdict="NEEDS_REVIEW", reason="Some submittals could not be linked to a single bidder.",
+                                 question=f"Which bidder submitted {unassigned[0]}?")
+    elif submittal_handoff:
+        handoff = submittal_handoff
     elif choice.p_late is None:
         handoff = decide_handoff(conf, verdict="NEEDS_REVIEW", reason="Delivery risk has not been assessed for the apparent low bidder.",
                                  question=f"What are the confirmed need date and quoted lead time for {choice.bidder}?")
+    elif by_name[choice.bidder].handoff.needs_human:
+        handoff = by_name[choice.bidder].handoff
     else:
         handoff = decide_handoff(conf, reason="The comparison is close or rests on weak evidence.",
                                  question=f"Confirm {choice.bidder} as the recommended award.")
@@ -363,17 +416,28 @@ def _ranking_questions(choice, ranked, by_name) -> list[str]:
             out.append(_s(f"Not settled: {choice.bidder}'s line items add to {money(b.line_items_sum)} but its stated total is {money(b.base_total)}. "
                           f"At its line items {choice.bidder} levels at {money(a)}, above {rival.bidder}'s {money(rival.leveled_total)}. "
                           f"Ask {choice.bidder} which total it stands behind before deciding"))
+        for rival in ranked:
+            other = alt(rival)
+            if rival is choice or rival.blocking or other is None:
+                continue
+            # Both corrections can change the ranking even when neither could do so by itself.
+            if choice.leveled_total <= other <= a <= rival.leveled_total:
+                out.append(f"Ask {choice.bidder} and {rival.bidder} to reconcile their totals. At their line-item amounts, "
+                           f"their leveled bids become {money(a)} and {money(other)}, respectively.")
     return out
 
 
-def _drafts(package, leveling, compliance, rec, order_note, today) -> list[OutboxDraft]:
+def _drafts(package, leveling, reports, rec, order_note, today) -> list[OutboxDraft]:
     due = today + timedelta(days=7)
     out = []
     for b in leveling.bids:
-        qs = list(dict.fromkeys(b.clarifications))
-        rep = compliance.get(b.bidder)
-        if rep:
-            qs += [f.reviewer_comment for f in rep.findings if f.reviewer_comment and f.verdict == "DEVIATES"]
+        bidder_reports = reports.get(b.bidder, [])
+        submittal_questions = [
+            f"{report.submittal_doc}: {finding.reviewer_comment}" if len(bidder_reports) > 1 else finding.reviewer_comment
+            for report in bidder_reports for finding in report.findings
+            if finding.reviewer_comment and finding.verdict == "DEVIATES"
+        ]
+        qs = list(dict.fromkeys(b.clarifications + submittal_questions))
         if not qs:
             continue
         body = (f"Hello,\n\nThank you for your bid for {package}. To complete our evaluation, please answer the following by "

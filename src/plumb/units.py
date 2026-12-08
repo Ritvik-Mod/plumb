@@ -99,31 +99,59 @@ def compare(required: Quantity, offered: Quantity, operator: str) -> bool | None
 
 def parse_weeks(text: str | None) -> tuple[float, float] | None:
     """'36-40 weeks', '42 weeks ARO', '9-10 months', '30 to 32 wks' -> (low, high) in weeks."""
-    if not text:
-        return None
-    t = text.lower().replace("–", "-").replace("—", "-")
-    m = re.search(r"(\d+(?:\.\d+)?)\s*(?:-|to)\s*(\d+(?:\.\d+)?)\s*(weeks?|wks?|months?|mos?)", t)
-    if m:
-        lo, hi, u = float(m.group(1)), float(m.group(2)), m.group(3)
-    else:
-        m = re.search(r"(\d+(?:\.\d+)?)\s*(weeks?|wks?|months?|mos?)", t)
-        if not m:
-            return None
-        lo = hi = float(m.group(1))
-        u = m.group(2)
-    if u.startswith("mo"):
-        lo, hi = lo * 4.345, hi * 4.345
-    return (round(lo, 1), round(hi, 1))
+    return next(iter(parse_weeks_all(text)), None)
 
 
-_UNIT = r"(weeks?|wks?|months?|mos?)\b"
-_N0 = r"(?<![\w./-])(\d+(?:\.\d+)?)"  # not part of an identifier such as BP-26-01
-_N = r"(\d+(?:\.\d+)?)"
+_UNIT = r"(weeks?|wks?|months?|mos?|(?:business\s+|working\s+|calendar\s+)?days?)\b"
+_NUMBER = r"[+-]?(?:\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?|\.\d+)"
+_N = rf"({_NUMBER})"
+_N0 = rf"(?<![\w./,+-]){_N}"  # exclude suffixes of identifiers, numbers and dates
 _LEAD_PATTERNS = (
-    rf"{_N0}\s*-\s*{_N}\s*to\s*{_N}\s*-\s*{_N}\s*{_UNIT}",  # a spread of ranges: '30-32 to 52-56 wks'
-    rf"{_N0}\s*(?:-|to)\s*{_N}\s*{_UNIT}",
-    rf"{_N0}\s*{_UNIT}",
+    (rf"{_N0}\s*-\s*{_N}\s*to\s*{_N}\s*-\s*{_N}\s*{_UNIT}", False),
+    (rf"{_N0}\s*{_UNIT}\s*(?:-|to)\s*{_N}\s*{_UNIT}", True),
+    (rf"{_N0}\s*(?:-|to)\s*{_N}\s*{_UNIT}", False),
+    (rf"{_N0}\s*{_UNIT}", False),
 )
+_DURATION = rf"{_N}\s*(?:(?:-|to)\s*{_N}\s*)?{_UNIT}"
+_EXTRA_TRANSIT = re.compile(
+    rf"(?:\b(?:plus|and)\s+|\+\s*)(?P<added>{_DURATION})"
+    r"(?:\s+(?:for|in))?\s+(?:in[- ]transit|transit|shipping|freight|transport)\b"
+    rf"|\b(?:shipping|transit|freight|transport)(?:\s+time)?\s*:\s*(?P<labelled>{_DURATION})"
+)
+_DELIVERED_DURATION = re.compile(
+    r"\b(?:(?:delivery|delivered) (?:to|at) (?:the )?(?:job\s*site|site)|includes? (?:shipping|transit))\b"
+)
+
+
+def _duration_text(text: str) -> str:
+    return text.lower().translate(str.maketrans("–—−", "---"))
+
+
+def _duration_weeks(number: str, unit: str) -> float:
+    value = float(number.replace(",", ""))
+    if unit.startswith("mo"):
+        return round(value * 4.345, 1)
+    if unit.startswith(("business", "working")):
+        return value / 5
+    if unit.endswith(("day", "days")):
+        return value / 7
+    return value
+
+
+def split_transit(text: str) -> tuple[str, list[tuple[float, float]]]:
+    """Separate explicitly additive shipping periods from the manufacturing quote."""
+    text = _duration_text(text)
+    ranges: list[tuple[float, float]] = []
+
+    def extract(match: re.Match[str]) -> str:
+        ranges.extend(parse_weeks_all(match["added"] or match["labelled"]))
+        return " " * len(match[0])
+
+    return _EXTRA_TRANSIT.sub(extract, text), ranges
+
+
+def quote_includes_delivery(text: str) -> bool:
+    return bool(_DELIVERED_DURATION.search(_duration_text(text)))
 
 
 def parse_weeks_all(text: str | None) -> list[tuple[float, float]]:
@@ -134,14 +162,22 @@ def parse_weeks_all(text: str | None) -> list[tuple[float, float]]:
     """
     if not text:
         return []
-    t = text.lower().replace("–", "-").replace("—", "-")
+    t = _duration_text(text)
     found = []
-    for pat in _LEAD_PATTERNS:
+    for pat, mixed_units in _LEAD_PATTERNS:
         for m in re.finditer(pat, t):
-            *nums, unit = m.groups()
-            k = 4.345 if unit.startswith("mo") else 1.0
-            vals = [float(x) * k for x in nums]
-            found.append((m.start(), round(min(vals), 1), round(max(vals), 1)))
+            if mixed_units:
+                lo, lo_unit, hi, hi_unit = m.groups()
+                vals = [_duration_weeks(lo, lo_unit), _duration_weeks(hi, hi_unit)]
+            else:
+                *nums, unit = m.groups()
+                vals = [_duration_weeks(num, unit) for num in nums]
+            if len(vals) == 4:
+                # Either individual range may be reversed even if the two outer values look plausible.
+                lo, hi = (min(vals), max(vals)) if vals[0] <= vals[1] and vals[2] <= vals[3] else (max(vals), min(vals))
+            else:
+                lo, hi = vals[0], vals[-1]
+            found.append((m.start(), lo, hi))
         t = re.sub(pat, lambda m: " " * len(m.group(0)), t)  # blank it so shorter patterns do not re-read it
     out: list[tuple[float, float]] = []
     for _, lo, hi in sorted(found):

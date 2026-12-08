@@ -9,9 +9,9 @@ from datetime import date
 import pytest
 
 from alpha_fixtures import AWARD, NAMES, SCOPE, leveled_alpha, make_bid
-from plumb.agents.bids import _apply_plugs, _build_bid, _recommend
+from plumb.agents.bids import _apply_plugs, _build_bid, _finish, _recommend, price_blockers
 from plumb.agents.common import Cite
-from plumb.schemas import LeveledBid, ScopeCoverage
+from plumb.schemas import Evidence, LeveledBid, ScopeCoverage, Statement
 
 
 @pytest.fixture(scope="module")
@@ -76,3 +76,61 @@ def test_partially_unverified_scope_price_is_not_used_to_price_another_bid():
     assert comparison.plugs[0].needs_estimator
     assert comparison.plugs[0].amount is None
     assert supplier.line_items_sum is None
+
+
+@pytest.mark.parametrize("printed, asserted, expected", [
+    ("Price valid through 15 January 2027", "2027-01-15", date(2027, 1, 15)),
+    ("Price valid through 15 January 2027", "2027-01-25", None),
+    ("Price valid through 01/05/2027", "2027-05-01", None),
+])
+def test_validity_date_must_be_in_its_quote(printed, asserted, expected):
+    doc, quote = make_bid("A")
+    doc.pages[0].text += "\n" + printed
+    quote.validity_until, quote.validity_days = asserted, None
+    quote.validity_cite = Cite(page=1, quote=printed)
+
+    bid, signals = _build_bid(doc, quote, SCOPE, {"S1"}, AWARD)
+    _finish(bid, signals, NAMES)
+
+    assert bid.validity_expires == expected
+    if expected is None:
+        assert bid.handoff.needs_human
+        assert "hold the quoted price" in bid.handoff.question
+
+
+def test_validity_duration_needs_its_printed_date_and_correct_start_event():
+    doc, quote = make_bid("A")
+    quote.bid_date = "2026-12-01"
+    bid, _ = _build_bid(doc, quote, SCOPE, {"S1"}, AWARD)
+    assert bid.validity_expires is None
+
+    doc, quote = make_bid("A")
+    printed = "Prices valid for sixty (60) days from the bid closing date."
+    doc.pages[0].text += "\n" + printed
+    quote.validity_cite = Cite(page=1, quote=printed)
+    bid, _ = _build_bid(doc, quote, SCOPE, {"S1"}, AWARD)
+    assert bid.validity_expires is None
+
+
+def test_own_alternate_that_restores_excluded_scope_is_charged_once():
+    ev = Evidence(doc_id="supplier", page=1, quote="Add $10 to include freight", verified=True)
+    bidder = LeveledBid(bidder="Supplier", doc_id="supplier", coverage=[ScopeCoverage(scope_id="S2", status="EXCLUDED")],
+                       statements=[Statement(kind="alternate", text=ev.quote, scope_ids=["S2"], amount=10,
+                                             brings_to_spec=True, evidence=ev)])
+    rival = LeveledBid(bidder="Rival", doc_id="rival", coverage=[ScopeCoverage(scope_id="S2", status="INCLUDED", price=15, evidence=ev)])
+    _apply_plugs([bidder, rival], SCOPE)
+    assert [plug.amount for plug in bidder.plugs] == [10]
+
+
+def test_duplicate_supplier_quotes_require_review_and_do_not_set_the_median():
+    ev = Evidence(doc_id="supplier", page=1, quote="Freight $80", verified=True)
+    original = LeveledBid(bidder="Supplier", doc_id="v1", base_evidence=ev,
+                          coverage=[ScopeCoverage(scope_id="S2", status="INCLUDED", price=80, evidence=ev)])
+    revision = original.model_copy(update={"bidder": "supplier", "doc_id": "v2"})
+    buyer = LeveledBid(bidder="Rival", doc_id="rival", coverage=[ScopeCoverage(scope_id="S2", status="SILENT")])
+
+    _apply_plugs([original, revision, buyer], SCOPE)
+
+    assert any("Multiple bids" in flag for flag in price_blockers(original))
+    assert any("Multiple bids" in flag for flag in price_blockers(revision))
+    assert buyer.plugs[0].needs_estimator
