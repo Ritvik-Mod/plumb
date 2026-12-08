@@ -21,3 +21,4 @@ out/
 # demo video build output
 submission/video/build/
 submission/video/*.mp4
+submission/video/VIDEO_SCRIPT.md

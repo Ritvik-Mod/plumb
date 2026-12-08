@@ -124,22 +124,13 @@ delivery simulation, and spec requirements to the qualification check.
 - **Clarifications require approval.** Drafts include the applicable clause and page when available.
   Approving a draft saves a local `.eml` file for the buyer's mail client.
 
-## Results
-
-<!-- RESULTS:START -->
-Measured results are added here after the recorded run. Reproduce them with `uv run plumb bench`.
-<!-- RESULTS:END -->
-
-## Models, cost and time
-
-<!-- COST:START -->
-Filled in from the recorded run.
-<!-- COST:END -->
+## Models and benchmarks
 
 Plumb defaults to `gemini-flash-lite-latest`. `.env.example` shows how to configure Anthropic or an
 OpenAI-compatible endpoint, including a local server. When using a custom endpoint, set `PLUMB_MODEL`
 to a model it serves. Review metadata tracks live model calls, cache hits, tokens and time. Cost estimates
-use the configured list price when available. Live benchmark measurements are pending.
+use the configured list price when available. Run `uv run plumb bench` with a configured model to measure
+accuracy, cost and time against the sample answer keys.
 
 ## Data
 

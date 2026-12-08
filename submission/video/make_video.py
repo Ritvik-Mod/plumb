@@ -94,7 +94,7 @@ def narration(f: dict) -> list[dict]:
         dict(id="mcp", text="Amber calls all of this through MCP. Each specialist is a tool with structured JSON output and shared types: evidence, confidence, "
              "and a handoff that names the exact question for a person. Here, a client lists the tools and calls the lead-time forecaster."),
         dict(id="results", text=results_text(f)),
-        dict(id="close", text="Plumb installs from a fresh clone in two minutes, and the sample packages run without an API key. "
+        dict(id="close", text="Try the sample packages from a fresh clone with a configured model. "
              "Every answer shows its source. And when Plumb is not sure, it says so, and asks."),
     ]
     return scenes
