@@ -17,3 +17,7 @@ wheels/
 out/
 .pytest_cache/
 .DS_Store
+
+# demo video build output
+submission/video/build/
+submission/video/*.mp4
