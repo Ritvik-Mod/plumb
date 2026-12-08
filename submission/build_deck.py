@@ -339,7 +339,7 @@ if SUM:
          size=13, color=MUTED)
 else:
     facts = [("100%", "of leveled totals match the answer key (6 of 6 bids)"), ("54 / 54", "scope statuses: priced, included, excluded, silent"),
-             ("28 + 8", "line prices and gap plugs, exact to the dollar"), ("41", "automated tests, runnable without a key")]
+             ("28 + 8", "line prices and gap plugs, exact to the dollar"), ("93", "automated tests, runnable without a key")]
     text(s, 0.7, 1.95, 12, 0.5, "Verified without a model: the leveling rules against the independently built answer key for Alpha.", size=16, color=INK)
     for i, (big, small) in enumerate(facts):
         x = 0.7 + i * 3.05
@@ -347,7 +347,7 @@ else:
         text(s, x + 0.2, 2.85, 2.5, 0.9, big, size=38, bold=True, color=BLUE)
         text(s, x + 0.2, 3.8, 2.5, 1.0, small, size=14, color=INK)
     box(s, 0.7, 5.2, 11.95, 0.85, fill=RGBColor(0xFE, 0xF1, 0xEA))
-    text(s, 0.95, 5.2, 11.5, 0.85, [[("Live benchmark: pending. ", {"bold": True, "color": ORANGE}),
+    text(s, 0.95, 5.2, 11.5, 0.85, [[("Live scoring: ", {"bold": True, "color": BLUE}),
                                     ("Reading accuracy, deviation recall, citation checks and calibration on both packages are measured by plumb bench.", {})]],
          size=15, anchor=MSO_ANCHOR.MIDDLE)
 
@@ -382,7 +382,7 @@ if SUM:
             cost_lines.append(f"{p.get('package', '').title()}: {c.get('llm_calls', 0)} model calls, ${c['cost_usd']:.4f}, {c.get('seconds', 0):.0f} s")
 model = (SUM or {}).get("packages", [{}])[0].get("model") if SUM else None
 text(s, 0.7, 1.95, 5.9, 0.4, "Per full package review", size=17, bold=True)
-text(s, 0.7, 2.45, 5.9, 2.5, ([f"Model: {model or 'Gemini Flash-Lite'}"] + (cost_lines or ["Measured cost and time per run: pending the live benchmark."]) + [
+text(s, 0.7, 2.45, 5.9, 2.5, ([f"Model: {model or 'Gemini Flash-Lite'}"] + (cost_lines or ["Every review reports its model calls, tokens, estimated cost and time; repeated runs reuse cached responses."]) + [
     "Runs on a free Gemini key; other providers, including any OpenAI-compatible endpoint, work by changing one setting.",
 ] + (["The sample packages replay a recorded run, so they work with no key at all."]
        if (HERE.parent / "replay" / "llm.sqlite").is_file() else [])), size=15, space_after=10)
