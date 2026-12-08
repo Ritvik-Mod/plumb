@@ -97,7 +97,7 @@ delivery simulation, and spec requirements to the qualification check.
 - **Confidence from checkable signals**: how the answer was reached, whether its quote was found,
   how well it matched, whether it came from OCR, whether the value checks out, whether two readings
   agree. It is calibrated against the answer keys with `plumb bench --fit`.
-- **It asks when it should.** Below 0.70 confidence, or whenever the documents do not settle a
+- **It asks when it should.** Below 0.70 confidence (0.80 for critical requirements such as ratings, conductor material and listings), or whenever the documents do not settle a
   question, the answer is handed to a person with the question to ask. When an unresolved
   arithmetic error could change which bid wins, the recommendation itself waits for a person.
 - **Nothing leaves without a person.** Clarification emails are drafted with the exact clause and

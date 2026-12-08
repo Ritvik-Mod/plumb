@@ -23,6 +23,7 @@ CALIBRATION_FILE = Path(__file__).parent / "data" / "calibration.json"
 # Starting points before penalties: code-made calls are the most reliable,
 # model judgments less so, and "nothing found" can be a missed passage.
 BASE = {"rule": 0.95, "llm": 0.82, "none": 0.75}
+CRITICAL_BAR = 0.80  # handoff bar for ratings, materials, listings and safety features
 
 
 @dataclass
@@ -89,9 +90,26 @@ def decide_handoff(
     question: str = "",
 ) -> Handoff:
     """Decide whether a person must check this answer before anyone relies on it."""
-    threshold = settings().handoff_threshold
     if verdict == "NEEDS_REVIEW":
         return Handoff(needs_human=True, reason=reason or "The documents do not settle this.", question=question)
-    if confidence < threshold:
-        return Handoff(needs_human=True, reason=reason or f"Confidence {confidence:.2f} is below {threshold:.2f}.", question=question)
+    threshold = settings().handoff_threshold
+    bar = handoff_bar(threshold, critical=critical, verdict=verdict)
+    if confidence < bar:
+        why = f"Confidence {confidence:.2f} is below {bar:.2f}" + (", the bar for a critical requirement." if bar > threshold else ".")
+        return Handoff(needs_human=True, reason=reason or why, question=question)
     return Handoff()
+
+
+def handoff_bar(threshold: float, *, critical: bool, verdict: str | None) -> float:
+    """The confidence an answer must reach to go out without a person checking it.
+
+    `threshold` is the general bar (PLUMB_HANDOFF_THRESHOLD, 0.70 by default). `critical` marks
+    ratings, conductor material, listings, safety features, breaker type and warranty length.
+    `verdict` is COMPLIES, DEVIATES or MISSING for submittal checks, None for other answers.
+    """
+    # A wrong call on a rating, material or listing reaches the factory or rejects a good submittal,
+    # so critical items need 0.80: rule calls (0.91+) and clean model reads (0.82+) pass, while
+    # "nothing found" (0.75), scanned pages and loose quote matches go to a person.
+    if critical:
+        return max(threshold, CRITICAL_BAR)
+    return threshold
